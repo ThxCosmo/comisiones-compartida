@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>💰 Comisiones por Vendedor (compartida)</title>
+<style>
+  :root {
+    --azul: #1f4e79;
+    --azul-claro: #ddebf7;
+    --verde: #d4edda;
+    --amarillo: #fff3cd;
+    --rojo: #f8d7da;
+    --gris: #f2f2f2;
+    --texto: #212529;
+
+    /* Marca PLUSPHONE (naranja) */
+    --marca: #ff5a00;
+    --marca-oscuro: #e04e00;
+    --marca-claro: #ffd6c2;
+    --marca-borde: #ffb08a;
+    --marca-fondo: #fff3ec;
+
+    /* Base */
+    --blanco: #ffffff;
+    --radio-pildora: 999px;
+    --texto-sm: .8rem;
+    --texto-md: .92rem;
+    --texto-xl: 1.5rem;
+    --transicion: .15s ease;
+    --fuente: "Segoe UI", system-ui, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--texto);
+    background: #f7f9fc;
+    padding-bottom: 60px;
+  }
+  header {
+    background: var(--marca);
+    color: var(--blanco);
+    font-family: var(--fuente);
+    text-align: center;
+    padding: 18px 24px;
+  }
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: var(--texto-xl);
+    font-weight: 600;
+    color: var(--blanco);
+  }
+  header .reglas {
+    margin: 0;
+    font-size: var(--texto-sm);
+    line-height: 1.5;
+    opacity: .85;
+    color: var(--blanco);
+  }
+
+  /* ---- Navegación / pestañas (píldoras) ---- */
+  header nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  header nav a,
+  header nav button {
+    display: inline-block;
+    background: transparent;
+    color: var(--blanco);
+    border: 1px solid transparent;
+    border-radius: var(--radio-pildora);
+    padding: 9px 18px;
+    font-size: var(--texto-md);
+    font-weight: 500;
+    font-family: var(--fuente);
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transicion);
+  }
+  header nav a:hover,
+  header nav button:hover {
+    background: var(--marca-oscuro);
+    color: var(--blanco);
+  }
+  header nav a.active,
+  header nav button.active {
+    background: var(--blanco);
+    color: var(--marca-oscuro);
+    border: 1px solid var(--blanco);
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px; }
+  .drop {
+    border: 3px dashed #9fb8d1; border-radius: 14px; background: #fff;
+    padding: 34px 20px; text-align: center; cursor: pointer;
+    transition: background .15s, border-color .15s; margin-bottom: 18px;
+  }
+  .drop.dragover { background: var(--azul-claro); border-color: var(--azul); }
+  .drop p { margin: 4px 0; font-size: 1.05rem; }
+  .drop .small { color: #666; font-size: 0.85rem; }
+  .card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 1.2rem; color: var(--azul); }
+  .small { color: #666; font-size: 0.85rem; }
+  .hidden { display: none; }
+  .estado { margin-bottom: 14px; }
+  .estado.error {
+    background: var(--rojo); color: #721c24; padding: 12px 14px;
+    border-radius: 8px; border: 1px solid #dc3545;
+  }
+  .estado.info { color: #0c5460; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e8eef4; }
+  th { background: var(--azul); color: #fff; white-space: nowrap; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.verde td { background: var(--verde); }
+  tr.amarillo td { background: var(--amarillo); }
+  tr.rojo td { background: var(--rojo); }
+  tr.gris td { background: var(--gris); color: #777; }
+  tr.totales td { font-weight: bold; background: #eef3f8; border-top: 2px solid var(--azul); }
+  .metricas { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .metrica {
+    flex: 1; min-width: 180px; background: #f0f6fb; border: 1px solid #d7e5f2;
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .metrica .lab { font-size: 0.8rem; color: #55708a; }
+  .metrica .val { font-size: 1.3rem; font-weight: bold; color: var(--azul); }
+  .botones { display: flex; flex-wrap: wrap; gap: 10px; }
+  button {
+    background: var(--azul); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 14px; font-size: 0.92rem; cursor: pointer;
+  }
+  button:hover { background: #163d5e; }
+  button.danger { background: #b02a37; }
+  button.danger:hover { background: #8c1f2a; }
+  button.ghost { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+  input[type="number"].obj {
+    width: 150px; padding: 6px 8px; border: 1px solid #cbd5e1;
+    border-radius: 6px; font-size: 0.92rem; text-align: right;
+  }
+  input[type="number"].req {
+    width: 90px; padding: 6px 8px; border: 1px solid #cbd5e1;
+    border-radius: 6px; font-size: 0.92rem; text-align: right;
+  }
+  .req-config { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .req-config .campo { display: flex; flex-direction: column; gap: 4px; }
+  .req-config .campo label { font-size: 0.82rem; color: #55708a; font-weight: 600; }
+  .req-line { font-size: 0.8rem; color: #55708a; padding: 6px 14px; border-top: 1px dashed #eef2f6; }
+  .req-line b.ok { color: #155724; }
+  .req-line b.falta { color: #b02a37; }
+  input[type="checkbox"].canje { width: 17px; height: 17px; cursor: pointer; vertical-align: middle; }
+  .req-cell .ok { color: #155724; font-weight: bold; }
+  .req-cell .falta { color: #b02a37; font-weight: bold; }
+  footer {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #1b3d5c;
+    color: #cfe3f5; text-align: center; font-size: 0.82rem; padding: 8px;
+  }
+  footer b { color: #fff; }
+  .pill {
+    display: inline-block; padding: 1px 8px; border-radius: 10px;
+    font-size: 0.72rem; font-weight: bold; margin-left: 6px;
+  }
+  .pill.prueba { background: #ffeeba; color: #856404; }
+  .pill.estable { background: #d4edda; color: #155724; }
+
+  /* ---- Tarjetas de proyección (v1.2) ---- */
+  .vendor-card { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; margin-bottom: 14px; overflow: hidden; }
+  .vendor-card.verde { border-left: 6px solid #28a745; }
+  .vendor-card.amarillo { border-left: 6px solid #e0a800; }
+  .vendor-card.rojo { border-left: 6px solid #dc3545; }
+  .vendor-card.gris { border-left: 6px solid #adb5bd; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: #f7fafc; border-bottom: 1px solid #e8eef4; }
+  .card-header .nombre { font-weight: bold; font-size: 1.05rem; }
+  .card-header .ventas { color: #1f4e79; font-weight: bold; }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 14px; }
+  @media (max-width: 620px) { .meta-grid { grid-template-columns: 1fr; } }
+  .meta-block { border: 1px solid #e8eef4; border-radius: 10px; padding: 12px; background: #fbfdfe; }
+  .meta-titulo { font-weight: bold; margin-bottom: 6px; font-size: 0.95rem; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; margin-bottom: 8px; }
+  .badge.ok { background: #d4edda; color: #155724; }
+  .badge.falta { background: #f8d7da; color: #721c24; }
+  .badge.sinobj { background: #e9ecef; color: #6c757d; }
+  .meta-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 0.88rem; border-bottom: 1px dashed #eef2f6; }
+  .meta-row span { color: #55708a; }
+  .meta-row b { text-align: right; white-space: nowrap; }
+  .meta-row.ganar b { color: #1f4e79; }
+  .progress { height: 10px; background: #e9ecef; border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .progress .bar { height: 100%; border-radius: 6px; }
+  .prog-label { font-size: 0.75rem; color: #55708a; margin-top: 4px; text-align: right; }
+  .card-footer { padding: 10px 14px; background: #f7fafc; border-top: 1px solid #e8eef4; font-size: 0.85rem; color: #33475b; }
+  .card-footer b { color: #1f4e79; }
+
+  /* ---- Seguimiento histórico (v1.3) ---- */
+  .var-up { color: #155724; font-weight: bold; white-space: nowrap; }
+  .var-down { color: #b02a37; font-weight: bold; white-space: nowrap; }
+  .var-flat { color: #6c757d; font-weight: bold; white-space: nowrap; }
+  .metrica .val.var-up { color: #155724; }
+  .metrica .val.var-down { color: #b02a37; }
+  .metrica .val.var-flat { color: #6c757d; }
+  /* Distribución equilibrada de las 6 tarjetas del histórico (2 filas de 3) */
+  #metricasHistorico {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  #metricasHistorico .metrica { flex: none; min-width: 0; }
+  @media (max-width: 820px) { #metricasHistorico { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { #metricasHistorico { grid-template-columns: 1fr; } }
+  .filaSelector { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 6px; }
+  .filaSelector select {
+    padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 0.92rem; background: #fff; color: var(--texto);
+  }
+  .manualWrap { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  #manualHistorico { margin-top: 12px; }
+  #manualHistorico input.manual-venta {
+    width: 160px; padding: 6px 8px; border: 1px solid #cbd5e1;
+    border-radius: 6px; font-size: 0.92rem; text-align: right;
+  }
+
+  /* ---- Pestañas ---- */
+  .tabs { display: flex; gap: 8px; max-width: 1060px; margin: 14px auto 0; padding: 0 16px; }
+  .tabs .tab {
+    border: 1px solid #cbd5e1; background: #fff; color: #33475b;
+    border-radius: 999px; padding: 8px 18px; font-size: .9rem; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .tabs .tab.active { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>💰 Comisiones por Vendedor</h1>
+    <p class="reglas">
+      📈 <b>≥ 100%</b> del objetivo → <b>3,5%</b> de todo lo vendido ·
+      🟡 <b>80–99,9%</b> → <b>2%</b> ·
+      🔴 <b>&lt; 80%</b> → sin comisión ·
+      🛡️ las garantías ya vienen incluidas en el "Total".<br>
+      ✅ Para el <b>verde</b> además hay que cumplir: plan canje, reparación y garantía extendida.
+    </p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="comisiones">💰 Comisiones</button>
+    <button class="tab" data-tab="config">⚙️ Configuración</button>
+  </nav>
+
+  <div class="wrap">
+    <div id="tabComisiones" class="tab-panel active">
+    <section id="seccionObjetivos" class="card hidden">
+      <h2>🎯 Objetivos mensuales</h2>
+      <p class="small" id="periodoInfo"></p>
+      <table id="tablaObjetivos">
+        <thead><tr><th>Vendedor</th><th class="num">Ventas (mes)</th><th class="num">Operaciones</th><th class="num">Objetivo mensual ($)</th><th class="num">% Cumplido</th><th>✅ Plan canje</th><th class="num">🔧 Reparación</th><th class="num">🛡️ Garantía</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="seccionResumen" class="card hidden">
+      <h2>🧾 Comisiones por vendedor</h2>
+      <div class="metricas" id="metricas"></div>
+      <table id="tablaResumen">
+        <thead><tr><th>Vendedor</th><th class="num">Ventas Total</th><th class="num">Objetivo</th><th class="num">% Cumplimiento</th><th>Requisitos</th><th class="num">Tasa</th><th class="num">Comisión</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="seccionProyeccion" class="card hidden">
+      <h2>📈 Cómo vamos (proyección a fin de mes)</h2>
+      <p class="small" id="diasInfo"></p>
+      <div id="tarjetasProyeccion"></div>
+    </section>
+
+    <section id="seccionHistorico" class="card hidden">
+      <h2>📊 Seguimiento Histórico (Mes a Mes)</h2>
+      <p class="small" id="historicoInfo"></p>
+      <div class="metricas" id="metricasHistorico"></div>
+      <div class="filaSelector">
+        <label for="selectPeriodo">Comparar el mes actual con:</label>
+        <select id="selectPeriodo"></select>
+      </div>
+      <table id="tablaHistorico">
+        <thead>
+          <tr>
+            <th>Vendedor</th>
+            <th class="num">Ventas anterior</th>
+            <th class="num">Ventas actual</th>
+            <th class="num">Δ Ventas</th>
+            <th class="num">Obj. anterior</th>
+            <th class="num">Obj. actual</th>
+            <th class="num">Δ Objetivo</th>
+            <th class="num">Proyección</th>
+            <th class="num">% Proy. vs meta</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="manualWrap">
+        <button id="btnManualHistorico" class="ghost">✍️ Cargar mes anterior a mano</button>
+        <button id="btnArchivarActual" class="ghost">💾 Cerrar mes actual (archivar y limpiar)</button>
+      </div>
+      <div id="manualHistorico" class="hidden">
+        <p class="small">Escribí las ventas del mes a comparar por vendedor (se guardan solas). Dejá vacío lo que no sepas.</p>
+        <div id="tablaManualHistorico"></div>
+      </div>
+    </section>
+
+    <section id="seccionAcciones" class="card hidden">
+      <h2>⬇️ Descargar y respaldo</h2>
+      <div class="botones">
+        <button id="btnCSV">Descargar resumen (CSV)</button>
+        <button id="btnCSVProy">Descargar proyección (CSV)</button>
+        <button id="btnExportar" class="ghost">Exportar respaldo (.json)</button>
+        <button id="btnImportar" class="ghost">Importar respaldo</button>
+        <input type="file" id="importInput" accept=".json" hidden>
+        <button id="btnBorrar" class="danger">Borrar datos guardados</button>
+      </div>
+    </section>
+    </div>
+
+    <div id="tabConfig" class="tab-panel">
+      <section class="card">
+        <h2>📥 Cargar el informe de ventas</h2>
+        <div id="dropZone" class="drop">
+          <p>📁 <b>Arrastrá acá</b> el informe de ventas: <b>Informe_Ventas_por_Vendedor</b> (viejo) o <b>Informe_Ventas_Detalladas</b> (nuevo) (.xls / .xlsx)</p>
+          <p class="small">o hacé clic para elegirlo. Al cargar uno nuevo, reemplaza al anterior y recalcula solo.</p>
+        </div>
+        <input type="file" id="fileInput" accept=".xls,.xlsx" hidden>
+        <div id="estado" class="estado"></div>
+        <p class="small" style="margin-top:10px">También podés subir el informe una sola vez desde la pestaña <b>⚙️ Config</b> del Panel y esta app lo toma solo.</p>
+      </section>
+
+      <section class="card">
+        <h2>🎯 Objetivos de unidades</h2>
+        <p class="small">Además del objetivo de plata, cada vendedor debe cumplir estas cantidades por mes. Poné <b>0</b> para desactivar un requisito.</p>
+        <div class="req-config">
+          <div class="campo"><label for="reqPlanCanje">Plan canje</label><input type="number" id="reqPlanCanje" class="req" min="0" step="1"></div>
+          <div class="campo"><label for="reqReparacion">Reparación</label><input type="number" id="reqReparacion" class="req" min="0" step="1"></div>
+          <div class="campo"><label for="reqGarantia">Garantía extendida</label><input type="number" id="reqGarantia" class="req" min="0" step="1"></div>
+        </div>
+        <p class="small">El <b>plan canje</b> se marca a mano con la tilde en la tabla de objetivos (al vender un canje). La <b>reparación</b> y la <b>garantía extendida</b> se cuentan solas desde el informe de ventas.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span id="versionTag"></span> · versión compartida · datos del local · solo lectura.
+  </footer>
+
+<script src="datos.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script>
+'use strict';
+
+// ---- Versión (se actualiza al etiquetar "estable") ----
+const VERSION = '1.5.0-compartida';
+const ESTADO = 'estable'; // 'prueba' | 'estable'
+const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): solo lectura + datos del local
+const DATOS_JSON = 'datos.json';
+const DATOS_FECHA_LS = 'compartido_comisiones_fecha';
+
+// ---- Reglas de negocio ----
+const TASA_SUPERA_100 = 0.035;
+const TASA_ALCANZA_80 = 0.02;
+const UMBRAL_100 = 1.0;
+const UMBRAL_80 = 0.8;
+
+// ---- Estado persistente ----
+const LS_KEY = 'comision_app_state_v1';
+const REQUISITOS_DEFAULT = { planCanje: 1, reparacion: 1, garantia: 1 };
+let state = { reporte: null, objetivos: {}, historico: {}, requisitos: REQUISITOS_DEFAULT, canjeManual: {} };
+let periodoComparar = null; // período elegido para comparar en "Seguimiento Histórico"
+
+// ---- Utilidades ----
+function pad2(n) { return String(n).padStart(2, '0'); }
+function periodKey(fecha) { return fecha.getFullYear() + '-' + pad2(fecha.getMonth() + 1); }
+
+function normalize(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).trim().toLowerCase()
+    .replace(/[áàä]/g, 'a').replace(/[éèë]/g, 'e').replace(/[íìï]/g, 'i')
+    .replace(/[óòö]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n');
+}
+
+function toNumber(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  let s = String(v).trim().replace(/\$/g, '').replace(/\s/g, '');
+  if (!s) return 0;
+  s = s.replace(/[^0-9.,\-]/g, '');
+  if (!s) return 0;
+  if (s.includes(',') && s.includes('.')) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (s.includes(',')) {
+    s = s.replace(',', '.');
+  }
+  const n = parseFloat(s);
+  return isFinite(n) ? n : 0;
+}
+
+function parseFecha(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+  if (typeof v === 'number') {
+    const d = new Date(Math.round((v - 25569) * 86400000)); // serial Excel -> Date
+    return isNaN(d.getTime()) ? null : d;
+  }
+  let s = String(v).trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) { const d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d.getTime()) ? null : d; }
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) { const d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d.getTime()) ? null : d; }
+  return null;
+}
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const neg = v < 0;
+  const s = Math.abs(v).toFixed(2);
+  const p = s.split('.');
+  const entero = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-$ ' : '$ ') + entero + ',' + p[1];
+}
+function fmtPct(v) { return (v === null || v === undefined || isNaN(v)) ? '—' : v.toFixed(1).replace('.', ',') + '%'; }
+function fmtRate(v) { return (v === null || v === undefined || isNaN(v)) ? '—' : (v * 100).toFixed(1).replace('.', ',') + '%'; }
+function csvNum(v) { return (v === null || v === undefined || isNaN(v)) ? '' : v.toFixed(2).replace('.', ','); }
+function csvPct(v) { return (v === null || v === undefined || isNaN(v)) ? '' : v.toFixed(1).replace('.', ','); }
+// ---- Parseo del reporte (soporta formato viejo y nuevo) ----
+const TOTAL_ALIASES = ['total', 'total neto', 'importe total', 'importe', 'monto'];
+const IGNORAR_VENDEDOR = ['vendedor', 'total', 'subtotal', 'titulo'];
+const FORMATO_LABEL = {
+  nuevo: 'Ventas Detalladas (nuevo)',
+  viejo: 'Ventas por Vendedor (viejo)',
+  desconocido: 'Formato no identificado'
+};
+
+function colIndex(headers, target) {
+  const t = normalize(target);
+  for (let i = 0; i < headers.length; i++) if (normalize(headers[i]) === t) return i;
+  return -1;
+}
+function colIndexAlias(headers, aliases) {
+  for (const a of aliases) {
+    const i = colIndex(headers, a);
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+function esValorAnulado(v) {
+  const s = normalize(v);
+  return ['x', 'si', 's', '1', 'true', 'anulado', 'anulada'].indexOf(s) !== -1;
+}
+function esReparacion(grupo, tipo) {
+  const g = normalize(grupo || ''), t = normalize(tipo || '');
+  return g.indexOf('repar') !== -1 || t.indexOf('repar') !== -1;
+}
+function esGarantia(garAsoc, articulo) {
+  if (garAsoc && garAsoc.trim()) return true;
+  const a = normalize(articulo || '');
+  return a.indexOf('garant') !== -1 || a.indexOf('protegid') !== -1;
+}
+function esFilaEncabezado(vals) {
+  const n = (vals || []).map(normalize);
+  if (n.indexOf('vendedor') === -1) return false;
+  return TOTAL_ALIASES.some(a => n.indexOf(a) !== -1);
+}
+function detectarFormatoReporte(aoa, headers) {
+  const titulo = normalize((aoa[0] || []).join(' '));
+  const hs = (headers || []).map(normalize);
+  if (titulo.indexOf('ventas detalladas') !== -1 || hs.indexOf('pos') !== -1 || hs.indexOf('zona') !== -1) return 'nuevo';
+  if (titulo.indexOf('ventas por vendedor') !== -1 || hs.indexOf('punto de venta') !== -1) return 'viejo';
+  return 'desconocido';
+}
+function periodoDesdeTitulo(aoa) {
+  const limite = Math.min(aoa.length, 5);
+  const fechas = [];
+  for (let r = 0; r < limite; r++) {
+    const txt = (aoa[r] || []).map(v => (v === null || v === undefined) ? '' : String(v)).join(' ');
+    const m = txt.match(/\d{1,2}\/\d{1,2}\/\d{4}/g);
+    if (m) for (const f of m) { const d = parseFecha(f); if (d) fechas.push(d); }
+  }
+  if (!fechas.length) return null;
+  fechas.sort((a, b) => a - b);
+  return periodKey(fechas[fechas.length - 1]);
+}
+function parseReport(aoa) {
+  let headerRow = -1;
+  for (let r = 0; r < Math.min(aoa.length, 50); r++) {
+    if (esFilaEncabezado(aoa[r] || [])) { headerRow = r; break; }
+  }
+  if (headerRow < 0) {
+    // Respaldo: fila que tenga 'Vendedor' aunque no se haya encontrado la columna de total
+    for (let r = 0; r < Math.min(aoa.length, 50); r++) {
+      if ((aoa[r] || []).map(normalize).indexOf('vendedor') !== -1) { headerRow = r; break; }
+    }
+  }
+  if (headerRow < 0) throw new Error('No se encontró la columna "Vendedor" en el archivo.');
+  const headers = (aoa[headerRow] || []).map(v => (v === null || v === undefined) ? '' : String(v).trim());
+  const iVendedor = colIndex(headers, 'Vendedor');
+  const iTotal = colIndexAlias(headers, TOTAL_ALIASES);
+  const iFecha = colIndex(headers, 'Fecha');
+  const iAnulado = colIndex(headers, 'Anulado');
+  const iCantidad = colIndex(headers, 'Cantidad');
+  const iGrupo = colIndex(headers, 'Articulo Grupo');
+  const iTipo = colIndex(headers, 'Articulo Tipo');
+  const iArticulo = colIndex(headers, 'Articulo');
+  const iGarantia = colIndex(headers, 'Garantia Asociada');
+  if (iVendedor < 0 || iTotal < 0) throw new Error('Faltan las columnas "Vendedor" o "Total" en el reporte (verificá que sea un informe de ventas).');
+
+  const agg = {};
+  let fechaMax = null;
+  let cont = 0, negativos = 0, anulados = 0;
+  for (let r = headerRow + 1; r < aoa.length; r++) {
+    const row = aoa[r] || [];
+    let vendedor = row[iVendedor];
+    vendedor = (vendedor === null || vendedor === undefined) ? '' : String(vendedor).trim();
+    if (!vendedor) continue;
+    if (IGNORAR_VENDEDOR.indexOf(vendedor.toLowerCase()) !== -1) continue;
+    if (iAnulado >= 0 && esValorAnulado(row[iAnulado])) { anulados++; continue; }
+    const total = toNumber(row[iTotal]);
+    const fecha = iFecha >= 0 ? parseFecha(row[iFecha]) : null;
+    if (fecha && (!fechaMax || fecha > fechaMax)) fechaMax = fecha;
+    const grupo = iGrupo >= 0 ? String(row[iGrupo] == null ? '' : row[iGrupo]) : '';
+    const tipo = iTipo >= 0 ? String(row[iTipo] == null ? '' : row[iTipo]) : '';
+    const articulo = iArticulo >= 0 ? String(row[iArticulo] == null ? '' : row[iArticulo]) : '';
+    const garAsoc = iGarantia >= 0 ? String(row[iGarantia] == null ? '' : row[iGarantia]).trim() : '';
+    let cantidad = iCantidad >= 0 ? toNumber(row[iCantidad]) : 1;
+    if (!cantidad) cantidad = 1;
+    if (!agg[vendedor]) agg[vendedor] = { total: 0, ops: 0, reparaciones: 0, garantias: 0 };
+    agg[vendedor].total += total;
+    agg[vendedor].ops += 1;
+    if (esReparacion(grupo, tipo)) agg[vendedor].reparaciones += cantidad;
+    if (esGarantia(garAsoc, articulo)) agg[vendedor].garantias += cantidad;
+    if (total < 0) negativos++;
+    cont++;
+  }
+  if (!cont) throw new Error('El archivo no contiene filas de venta válidas.');
+  for (const k in agg) {
+    agg[k].total = Math.round(agg[k].total * 100) / 100;
+    agg[k].reparaciones = Math.round(agg[k].reparaciones || 0);
+    agg[k].garantias = Math.round(agg[k].garantias || 0);
+  }
+  const vendedores = Object.keys(agg).sort();
+  const formato = detectarFormatoReporte(aoa, headers);
+  const periodo = fechaMax ? periodKey(fechaMax) : (periodoDesdeTitulo(aoa) || periodKey(new Date()));
+  return { agg, vendedores, fechaMax, periodo, formato, detalle: { filas: cont, negativos, anulados } };
+}
+
+// ---- Días hábiles (lunes a sábado; domingo no se trabaja) ----
+function diasHabiles(fecha) {
+  const anio = fecha.getFullYear(), mes = fecha.getMonth();
+  const ultimo = new Date(anio, mes + 1, 0);
+  const totalDias = ultimo.getDate();
+  let trans = 0;
+  for (let d = new Date(anio, mes, 1); d <= fecha; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() !== 0) trans++; // 0 = domingo
+  }
+  let rest = 0;
+  const manana = new Date(fecha); manana.setDate(manana.getDate() + 1);
+  for (let d = new Date(manana); d <= ultimo; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() !== 0) rest++;
+  }
+  return { trans, rest, totalDias, anio, mes };
+}
+
+// ---- Objetivos efectivos (recupera el del mes anterior si no se cargó) ----
+function lastKnownObjetivo(vendedor, excluirPeriodo) {
+  const periodos = Object.keys(state.objetivos).filter(p => p !== excluirPeriodo).sort().reverse();
+  for (const p of periodos) {
+    const v = state.objetivos[p][vendedor];
+    if (v !== undefined && v !== null && v > 0) return v;
+  }
+  return undefined;
+}
+function objetivosEfectivos() {
+  const periodo = state.reporte.periodo;
+  const cur = state.objetivos[periodo] || {};
+  const res = {};
+  for (const v of state.reporte.vendedores) {
+    let val = cur[v];
+    if (val === undefined || val === null) val = lastKnownObjetivo(v, periodo);
+    res[v] = val || 0;
+  }
+  return res;
+}
+
+// ---- Requisitos de unidades (plan canje, reparación, garantía) ----
+function requisitosActuales() {
+  return Object.assign({}, REQUISITOS_DEFAULT, state.requisitos || {});
+}
+function canjeHecho(vendedor, periodo) {
+  const m = state.canjeManual && state.canjeManual[periodo];
+  return !!(m && m[vendedor]);
+}
+
+// ---- Cálculo de comisiones ----
+function calcularResumen(agg, objetivos) {
+  const req = requisitosActuales();
+  const periodo = state.reporte.periodo;
+  const rows = [];
+  for (const vendedor of Object.keys(agg)) {
+    const ventas = agg[vendedor].total;
+    const objetivo = objetivos[vendedor] || 0;
+    const canje = canjeHecho(vendedor, periodo) ? req.planCanje : 0;
+    const rep = agg[vendedor].reparaciones || 0;
+    const gar = agg[vendedor].garantias || 0;
+    const cumpl = objetivo > 0 ? ventas / objetivo : null;
+    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia;
+    let tasa = 0, estado;
+    if (objetivo <= 0) {
+      estado = 'gris';
+    } else if (cumpl >= UMBRAL_100 && reqOk) {
+      estado = 'verde'; tasa = TASA_SUPERA_100;
+    } else if (cumpl >= UMBRAL_80) {
+      estado = 'amarillo'; tasa = TASA_ALCANZA_80;
+    } else {
+      estado = 'rojo'; tasa = 0;
+    }
+    const comision = ventas * tasa;
+    const llega80 = objetivo > 0 ? (cumpl >= UMBRAL_80) : false;
+    const llega100 = objetivo > 0 ? (cumpl >= UMBRAL_100) : false;
+    const ganaria80 = objetivo > 0 ? Math.round(UMBRAL_80 * objetivo * TASA_ALCANZA_80 * 100) / 100 : 0;
+    const ganaria100 = objetivo > 0 ? Math.round(objetivo * TASA_SUPERA_100 * 100) / 100 : 0;
+    rows.push({ vendedor, ventas, objetivo, cumpl, tasa, comision, ops: agg[vendedor].ops, llega80, llega100, ganaria80, ganaria100, canje, rep, gar, reqOk, estado });
+  }
+  rows.sort((a, b) => b.comision - a.comision);
+  return rows;
+}
+
+// ---- Cálculo de proyección ----
+function calcularProyeccion(agg, objetivos, dias) {
+  const req = requisitosActuales();
+  const periodo = state.reporte.periodo;
+  const rows = [];
+  for (const vendedor of Object.keys(agg)) {
+    const ventas = agg[vendedor].total;
+    const objetivo = objetivos[vendedor] || 0;
+    const meta80 = objetivo > 0 ? UMBRAL_80 * objetivo : 0;
+    const falta80 = objetivo > 0 ? Math.max(0, meta80 - ventas) : null;
+    const falta100 = objetivo > 0 ? Math.max(0, objetivo - ventas) : null;
+    const ritmo = dias.trans > 0 ? ventas / dias.trans : null;
+    const necesita80 = (dias.rest > 0 && falta80 !== null) ? (falta80 > 0 ? falta80 / dias.rest : 0) : null;
+    const necesita100 = (dias.rest > 0 && falta100 !== null) ? (falta100 > 0 ? falta100 / dias.rest : 0) : null;
+    const proyeccion = dias.trans > 0 ? ventas + (ritmo || 0) * dias.rest : null;
+    const canje = canjeHecho(vendedor, periodo) ? req.planCanje : 0;
+    const rep = agg[vendedor].reparaciones || 0;
+    const gar = agg[vendedor].garantias || 0;
+    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia;
+    let pctProy = null, tasaProy = null, comisionProy = null;
+    if (objetivo > 0 && proyeccion !== null) {
+      pctProy = proyeccion / objetivo;
+      if (pctProy >= UMBRAL_100 && reqOk) tasaProy = TASA_SUPERA_100;
+      else if (pctProy >= UMBRAL_80) tasaProy = TASA_ALCANZA_80;
+      else tasaProy = 0;
+      comisionProy = proyeccion * tasaProy;
+    }
+    let estado;
+    if (objetivo <= 0) estado = 'gris';
+    else if (pctProy !== null && pctProy >= UMBRAL_100 && reqOk) estado = 'verde';
+    else if (pctProy !== null && pctProy >= UMBRAL_80) estado = 'amarillo';
+    else estado = 'rojo';
+    rows.push({ vendedor, ventas, objetivo, meta80, falta80, necesita80, falta100, necesita100, ritmo, proyeccion, pctProy, tasaProy, comisionProy, canje, rep, gar, reqOk, estado });
+  }
+  rows.sort((a, b) => (b.proyeccion || -Infinity) - (a.proyeccion || -Infinity));
+  return rows;
+}
+
+// ---- Seguimiento histórico y comparativa (v1.3) ----
+function archivarReporteActual() {
+  if (!state.reporte || !state.reporte.periodo) return;
+  state.historico[state.reporte.periodo] = {
+    nombre: state.reporte.nombre,
+    guardadoEl: state.reporte.guardadoEl,
+    fechaMax: state.reporte.fechaMax,
+    periodo: state.reporte.periodo,
+    agg: state.reporte.agg,
+    vendedores: state.reporte.vendedores,
+    formato: state.reporte.formato,
+    detalle: state.reporte.detalle,
+    manual: false
+  };
+}
+
+function periodoAnterior(periodo) {
+  const m = String(periodo).match(/^(\d{4})-(\d{1,2})$/);
+  if (!m) return null;
+  const anio = +m[1], mes = +m[2];
+  return periodKey(new Date(anio, mes - 2, 1));
+}
+
+function periodosOrdenados() {
+  return Object.keys(state.historico)
+    .filter(p => /^\d{4}-\d{2}$/.test(p))
+    .sort();
+}
+
+function objetivoEnPeriodo(vendedor, periodo) {
+  const cur = (state.objetivos[periodo] && state.objetivos[periodo][vendedor]) || 0;
+  if (cur > 0) return cur;
+  const anteriores = Object.keys(state.objetivos).filter(p => p < periodo).sort().reverse();
+  for (const p of anteriores) {
+    const val = state.objetivos[p][vendedor];
+    if (val !== undefined && val !== null && val > 0) return val;
+  }
+  return 0;
+}
+
+function fmtVariacion(val) {
+  if (val === null || val === undefined || isNaN(val)) return '—';
+  const p = val * 100;
+  if (Math.abs(p) < 0.05) return '■ 0,0%';
+  return (p > 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1).replace('.', ',') + '%';
+}
+
+function claseVariacion(val) {
+  if (val === null || val === undefined || isNaN(val)) return 'var-flat';
+  if (val > 0) return 'var-up';
+  if (val < 0) return 'var-down';
+  return 'var-flat';
+}
+
+function comparativa(periodoComparar) {
+  const actual = state.reporte;
+  const prev = state.historico[periodoComparar] || null;
+  const eff = objetivosEfectivos();
+
+  const vendedores = [];
+  const vistos = {};
+  const addV = function (lista) {
+    for (const v of (lista || [])) {
+      const k = normalize(v);
+      if (!vistos[k]) { vistos[k] = true; vendedores.push(v); }
+    }
+  };
+  addV(actual.vendedores);
+  if (prev) addV(prev.vendedores);
+  vendedores.sort();
+
+  let proyMap = {};
+  if (actual.fechaMax) {
+    const dias = diasHabiles(new Date(actual.fechaMax));
+    const proy = calcularProyeccion(actual.agg, eff, dias);
+    for (const r of proy) proyMap[r.vendedor] = r;
+  }
+
+  const rows = [];
+  for (const v of vendedores) {
+    const ventasAct = actual.agg[v] ? actual.agg[v].total : 0;
+    const ventasPrev = (prev && prev.agg && prev.agg[v]) ? prev.agg[v].total : null;
+    const objA = eff[v] || 0;
+    const objP = objetivoEnPeriodo(v, periodoComparar);
+    let varVentas = null;
+    if (ventasPrev !== null && ventasPrev > 0) varVentas = (ventasAct - ventasPrev) / ventasPrev;
+    let incObj = null;
+    if (objP > 0 && objA > 0) incObj = (objA - objP) / objP;
+    const proy = proyMap[v] || null;
+    rows.push({
+      vendedor: v,
+      ventasAct: ventasAct,
+      ventasPrev: ventasPrev,
+      varVentas: varVentas,
+      objA: objA,
+      objP: objP,
+      incObj: incObj,
+      proyeccion: proy ? proy.proyeccion : null,
+      pctProy: proy ? proy.pctProy : null
+    });
+  }
+
+  const t = {
+    ventasAct: rows.reduce((s, r) => s + r.ventasAct, 0),
+    ventasPrev: null,
+    varVentas: null,
+    objA: rows.reduce((s, r) => s + r.objA, 0),
+    objP: null,
+    incObj: null
+  };
+  let hayPrev = false;
+  for (const r of rows) if (r.ventasPrev !== null) hayPrev = true;
+  if (hayPrev) {
+    t.ventasPrev = rows.reduce((s, r) => s + (r.ventasPrev || 0), 0);
+    if (t.ventasPrev > 0) t.varVentas = (t.ventasAct - t.ventasPrev) / t.ventasPrev;
+  }
+  let hayObjP = false;
+  for (const r of rows) if (r.objP > 0) hayObjP = true;
+  if (hayObjP) {
+    t.objP = rows.reduce((s, r) => s + (r.objP || 0), 0);
+    if (t.objP > 0) t.incObj = (t.objA - t.objP) / t.objP;
+  }
+  return { rows: rows, totales: t, prev: prev };
+}
+
+// ---- Persistencia ----
+function saveState() {
+  if (MODO_COMPARTIDO) return;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch (e) { console.warn('No se pudo guardar en el navegador:', e); }
+  syncGuardar();
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = {
+        reporte: parsed.reporte || null,
+        objetivos: parsed.objetivos || {},
+        historico: parsed.historico || {},
+        requisitos: Object.assign({}, REQUISITOS_DEFAULT, parsed.requisitos || {}),
+        canjeManual: parsed.canjeManual || {}
+      };
+    }
+  } catch (e) { state = { reporte: null, objetivos: {}, historico: {}, requisitos: REQUISITOS_DEFAULT, canjeManual: {} }; }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---- Sincronización compartida (Panel) ----
+const APP_KEY = 'comisiones';
+let SOLO_LECTURA = false;
+function camposCompartidos() {
+  return { reporte: state.reporte, objetivos: state.objetivos, historico: state.historico, requisitos: state.requisitos, canjeManual: state.canjeManual };
+}
+function aplicarCompartidos(d) {
+  if (!d) return;
+  if (d.reporte) state.reporte = d.reporte;
+  if (d.objetivos) state.objetivos = d.objetivos;
+  if (d.historico) state.historico = d.historico;
+  if (d.requisitos) state.requisitos = d.requisitos;
+  if (d.canjeManual) state.canjeManual = d.canjeManual;
+}
+let DATOS_TEXTO = '';
+function aplicarModoLectura() {
+  let b = document.getElementById('bannerSoloLectura');
+  if (!SOLO_LECTURA) { if (b) b.style.display = 'none'; return; }
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'bannerSoloLectura';
+    b.style.cssText = 'background:#fff3cd;color:#856404;border:1px solid #e0a800;padding:10px 16px;border-radius:10px;margin:16px auto 0;max-width:1060px;font-size:.9rem;text-align:center;';
+    b.textContent = MODO_COMPARTIDO
+      ? ('🔒 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + ' · solo lectura. Se actualizan solos al recargar la página.')
+      : '🔒 Datos compartidos desde la PC madre (solo lectura). La carga del informe y los objetivos están bloqueados.';
+    document.body.insertBefore(b, document.body.firstChild);
+  }
+  b.style.display = 'block';
+  ['dropZone', 'fileInput', 'btnBorrar', 'btnManualHistorico', 'btnArchivarActual', 'btnImportar', 'reqPlanCanje', 'reqReparacion', 'reqGarantia'].forEach(function (id) {
+    const el = document.getElementById(id); if (el) el.disabled = true;
+  });
+  const dz = document.getElementById('dropZone');
+  if (dz) { dz.style.pointerEvents = 'none'; dz.style.opacity = '.6'; }
+  document.querySelectorAll('#tablaObjetivos input.obj').forEach(function (el) { el.disabled = true; });
+  document.querySelectorAll('#tablaObjetivos input.canje').forEach(function (el) { el.disabled = true; });
+}
+function syncGuardar() {
+  if (SOLO_LECTURA) return;
+  try {
+    fetch('/api/datos/' + APP_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(camposCompartidos()) });
+  } catch (e) {}
+}
+async function syncCargar() {
+  try {
+    const r = await fetch('/api/datos/' + APP_KEY, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      SOLO_LECTURA = !!j.soloLectura;
+      aplicarCompartidos(j.datos);
+    }
+  } catch (e) {}
+  if (SOLO_LECTURA) render();
+  aplicarModoLectura();
+}
+
+async function cargarDatosCompartidos() {
+  let d = null;
+  try {
+    const r = await fetch(DATOS_JSON + '?v=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) d = await r.json();
+  } catch (e) {}
+  if (!d) d = window.DATOS_COMPARTIDOS || null;
+  if (!d || !d.datos) return;
+  DATOS_TEXTO = d.fechaTexto || '';
+  state = { reporte: null, objetivos: {}, historico: {}, requisitos: Object.assign({}, REQUISITOS_DEFAULT), canjeManual: {} };
+  aplicarCompartidos(d.datos);
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    localStorage.setItem(DATOS_FECHA_LS, d.fecha || (new Date()).toISOString());
+  } catch (e) {}
+}
+
+function mostrarError(msg) {
+  const el = document.getElementById('estado');
+  el.className = 'estado error';
+  el.textContent = '⚠️ ' + msg;
+}
+
+function renderRequisitosConfig() {
+  const req = requisitosActuales();
+  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia' };
+  for (const id in ids) {
+    const el = document.getElementById(id);
+    if (el) el.value = req[ids[id]];
+  }
+}
+
+// ---- Render ----
+function renderEstado() {
+  const el = document.getElementById('estado');
+  if (!state.reporte) {
+    el.className = 'estado info';
+    el.innerHTML = '👆 <b>Arrastrá el informe</b> para comenzar. Si ya cargaste uno antes, aparece solo acá.';
+    return;
+  }
+  el.className = 'estado info';
+  const f = state.reporte.fechaMax ? new Date(state.reporte.fechaMax) : null;
+  const g = state.reporte.guardadoEl ? new Date(state.reporte.guardadoEl) : null;
+  let html = '✅ Datos cargados: <b>' + esc(state.reporte.nombre) + '</b>';
+  if (state.reporte.formato) html += ' · Formato <b>' + esc(FORMATO_LABEL[state.reporte.formato] || state.reporte.formato) + '</b>';
+  if (f) html += ' · Período <b>' + state.reporte.periodo + '</b> (máx. ' + f.toLocaleDateString('es-AR') + ')';
+  if (g) html += ' · Guardado el ' + g.toLocaleString('es-AR');
+  el.innerHTML = html;
+}
+
+function renderObjetivos(eff) {
+  const tbody = document.querySelector('#tablaObjetivos tbody');
+  const agg = state.reporte.agg;
+  const req = requisitosActuales();
+  const periodo = state.reporte.periodo;
+  let html = '';
+  for (const v of state.reporte.vendedores) {
+    const ventas = agg[v].total;
+    const obj = eff[v];
+    const cumpl = obj > 0 ? (ventas / obj) * 100 : null;
+    const rep = agg[v].reparaciones || 0;
+    const gar = agg[v].garantias || 0;
+    const canjeOk = canjeHecho(v, periodo);
+    const repOk = rep >= req.reparacion;
+    const garOk = gar >= req.garantia;
+    html += '<tr>' +
+      '<td>' + esc(v) + '</td>' +
+      '<td class="num">' + fmtMoney(ventas) + '</td>' +
+      '<td class="num">' + agg[v].ops + '</td>' +
+      '<td class="num"><input type="number" class="obj" min="0" step="any" data-v="' + esc(v) + '" value="' + (obj > 0 ? obj : '') + '"></td>' +
+      '<td class="num">' + (cumpl === null ? '—' : cumpl.toFixed(1).replace('.', ',') + '%') + '</td>' +
+      '<td><input type="checkbox" class="canje" data-v="' + esc(v) + '"' + (canjeOk ? ' checked' : '') + '></td>' +
+      '<td class="num req-cell"><span class="' + (repOk ? 'ok' : 'falta') + '">' + rep + '/' + req.reparacion + '</span></td>' +
+      '<td class="num req-cell"><span class="' + (garOk ? 'ok' : 'falta') + '">' + gar + '/' + req.garantia + '</span></td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.querySelectorAll('#tablaObjetivos input.obj').forEach(inp => {
+    inp.addEventListener('change', function () {
+      const v = this.getAttribute('data-v');
+      const periodo = state.reporte.periodo;
+      if (!state.objetivos[periodo]) state.objetivos[periodo] = {};
+      state.objetivos[periodo][v] = this.value === '' ? 0 : toNumber(this.value);
+      saveState();
+      const eff2 = objetivosEfectivos();
+      renderResumen(eff2);
+      renderProyeccion(eff2);
+      renderObjetivos(eff2);
+      renderHistorico();
+    });
+  });
+  document.querySelectorAll('#tablaObjetivos input.canje').forEach(inp => {
+    inp.addEventListener('change', function () {
+      const v = this.getAttribute('data-v');
+      const periodo = state.reporte.periodo;
+      if (!state.canjeManual[periodo]) state.canjeManual[periodo] = {};
+      if (this.checked) state.canjeManual[periodo][v] = true;
+      else delete state.canjeManual[periodo][v];
+      saveState();
+      const eff2 = objetivosEfectivos();
+      renderResumen(eff2);
+      renderProyeccion(eff2);
+      renderObjetivos(eff2);
+      renderHistorico();
+    });
+  });
+}
+function renderMetricas(resumen) {
+  const ventasTotal = resumen.reduce((s, r) => s + r.ventas, 0);
+  const comisiones = resumen.reduce((s, r) => s + r.comision, 0);
+  const conObjetivo = resumen.filter(r => r.objetivo > 0).length;
+  const enVerde = resumen.filter(r => r.estado === 'verde').length;
+  const gan80 = resumen.reduce((s, r) => s + (r.ganaria80 || 0), 0);
+  const gan100 = resumen.reduce((s, r) => s + (r.ganaria100 || 0), 0);
+  document.getElementById('metricas').innerHTML =
+    '<div class="metrica"><div class="lab">Ventas totales</div><div class="val">' + fmtMoney(ventasTotal) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Total a pagar en comisiones</div><div class="val">' + fmtMoney(comisiones) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Vendedores con objetivo</div><div class="val">' + conObjetivo + ' / ' + resumen.length + '</div></div>' +
+    '<div class="metrica"><div class="lab">Vendedores en verde (100% + requisitos)</div><div class="val">' + enVerde + '</div></div>' +
+    '<div class="metrica"><div class="lab">Ganancias si TODOS llegan al 80%</div><div class="val">' + fmtMoney(gan80) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Ganancias si TODOS llegan al 100%</div><div class="val">' + fmtMoney(gan100) + '</div></div>';
+}
+
+function clsEstado(estado) {
+  if (estado === 'verde') return 'verde';
+  if (estado === 'amarillo') return 'amarillo';
+  if (estado === 'rojo') return 'rojo';
+  return 'gris';
+}
+
+function htmlReqCell(r) {
+  const req = requisitosActuales();
+  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia;
+  return '<td class="req-cell">' +
+    '<span class="' + (c ? 'ok' : 'falta') + '">Canje ' + r.canje + '/' + req.planCanje + '</span> · ' +
+    '<span class="' + (p ? 'ok' : 'falta') + '">Rep ' + r.rep + '/' + req.reparacion + '</span> · ' +
+    '<span class="' + (g ? 'ok' : 'falta') + '">Gar ' + r.gar + '/' + req.garantia + '</span>' +
+    '</td>';
+}
+
+function htmlReqLine(r) {
+  const req = requisitosActuales();
+  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia;
+  return '<div class="req-line">Requisitos: ' +
+    '<b class="' + (c ? 'ok' : 'falta') + '">' + (c ? '✔' : '✘') + ' Plan canje ' + r.canje + '/' + req.planCanje + '</b> · ' +
+    '<b class="' + (p ? 'ok' : 'falta') + '">' + (p ? '✔' : '✘') + ' Reparación ' + r.rep + '/' + req.reparacion + '</b> · ' +
+    '<b class="' + (g ? 'ok' : 'falta') + '">' + (g ? '✔' : '✘') + ' Garantía ' + r.gar + '/' + req.garantia + '</b>' +
+    '</div>';
+}
+
+function renderResumen(eff) {
+  const resumen = calcularResumen(state.reporte.agg, eff);
+  const tbody = document.querySelector('#tablaResumen tbody');
+  let html = '';
+  for (const r of resumen) {
+    const cls = clsEstado(r.estado);
+    html += '<tr class="' + cls + '">' +
+      '<td>' + esc(r.vendedor) + '</td>' +
+      '<td class="num">' + fmtMoney(r.ventas) + '</td>' +
+      '<td class="num">' + (r.objetivo > 0 ? fmtMoney(r.objetivo) : '—') + '</td>' +
+      '<td class="num">' + (r.cumpl === null ? '—' : fmtPct(r.cumpl * 100)) + '</td>' +
+      htmlReqCell(r) +
+      '<td class="num">' + (r.cumpl === null ? '—' : fmtRate(r.tasa)) + '</td>' +
+      '<td class="num">' + fmtMoney(r.comision) + '</td>' +
+      '</tr>';
+  }
+  const vTot = resumen.reduce((s, r) => s + r.ventas, 0);
+  const cTot = resumen.reduce((s, r) => s + r.comision, 0);
+  html += '<tr class="totales"><td>TOTAL</td><td class="num">' + fmtMoney(vTot) + '</td><td></td><td></td><td></td><td></td><td class="num">' + fmtMoney(cTot) + '</td></tr>';
+  tbody.innerHTML = html;
+  renderMetricas(resumen);
+}
+
+function bloqueMeta(titulo, meta, falta, necesita, ganaria, llega, pct) {
+  const clsBadge = llega ? 'ok' : 'falta';
+  const textoBadge = llega ? '✔ LLEGA' : '✘ FALTA';
+  const color = pct >= 100 ? '#28a745' : (pct >= 80 ? '#e0a800' : '#dc3545');
+  let h = '';
+  h += '<div class="meta-block">';
+  h += '<div class="meta-titulo">🎯 ' + titulo + '</div>';
+  h += '<div class="badge ' + clsBadge + '">' + textoBadge + '</div>';
+  h += '<div class="meta-row"><span>Meta</span><b>' + fmtMoney(meta) + '</b></div>';
+  h += '<div class="meta-row"><span>Falta</span><b>' + (falta === null ? '—' : (falta > 0 ? fmtMoney(falta) : '✔ ya cumplió')) + '</b></div>';
+  h += '<div class="meta-row"><span>Vender por día</span><b>' + (necesita === null ? '—' : (necesita > 0 ? fmtMoney(necesita) : '✔')) + '</b></div>';
+  h += '<div class="meta-row ganar"><span>Ganaría</span><b>' + fmtMoney(ganaria) + '</b></div>';
+  h += '<div class="progress"><div class="bar" style="width:' + Math.min(100, pct).toFixed(1) + '%;background:' + color + '"></div></div>';
+  h += '<div class="prog-label">' + pct.toFixed(1) + '% de la meta</div>';
+  h += '</div>';
+  return h;
+}
+
+function renderProyeccion(eff) {
+  if (!state.reporte.fechaMax) {
+    document.getElementById('diasInfo').textContent = 'ℹ️ No se detectaron fechas en el reporte, así que no se puede calcular la proyección.';
+    document.getElementById('tarjetasProyeccion').innerHTML = '';
+    return;
+  }
+  const dias = diasHabiles(new Date(state.reporte.fechaMax));
+  const proy = calcularProyeccion(state.reporte.agg, eff, dias);
+  const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  document.getElementById('diasInfo').textContent =
+    '📅 Basado en la última venta (' + new Date(state.reporte.fechaMax).toLocaleDateString('es-AR') + ') · ' +
+    MESES[dias.mes + 1] + ' ' + dias.anio + ' (' + dias.totalDias + ' días) · ' +
+    'Días hábiles (lun–sáb): ' + dias.trans + ' transcurridos, ' + dias.rest + ' restantes.';
+  const cont = document.getElementById('tarjetasProyeccion');
+  let html = '';
+  for (const r of proy) {
+    const cls = clsEstado(r.estado);
+    html += '<div class="vendor-card ' + cls + '">';
+    html += '<div class="card-header"><span class="nombre">' + esc(r.vendedor) + '</span><span class="ventas">Ventas del mes: ' + fmtMoney(r.ventas) + '</span></div>';
+    if (r.objetivo <= 0) {
+      html += '<div class="meta-grid"><div class="meta-block">' +
+        '<div class="badge sinobj">SIN OBJETIVO</div>' +
+        '<div class="meta-row"><span>Ventas del mes</span><b>' + fmtMoney(r.ventas) + '</b></div>' +
+        '</div></div>';
+    } else {
+      const meta80 = r.meta80;
+      const llega80 = r.ventas >= meta80;
+      const ganaria80 = meta80 * TASA_ALCANZA_80;
+      const llega100 = r.ventas >= r.objetivo;
+      const ganaria100 = r.objetivo * TASA_SUPERA_100;
+      const p80 = (r.ventas / meta80) * 100;
+      const p100 = (r.ventas / r.objetivo) * 100;
+      html += '<div class="meta-grid">';
+      html += bloqueMeta('80%', meta80, r.falta80, r.necesita80, ganaria80, llega80, p80);
+      html += bloqueMeta('100%', r.objetivo, r.falta100, r.necesita100, ganaria100, llega100, p100);
+      html += '</div>';
+    }
+    html += htmlReqLine(r);
+    let footer = '';
+    if (r.ritmo !== null) footer += 'Ritmo actual: <b>' + fmtMoney(r.ritmo) + '/día</b>';
+    if (r.proyeccion !== null) footer += (footer ? ' · ' : '') + 'Proyección fin de mes: <b>' + fmtMoney(r.proyeccion) + '</b>';
+    if (r.pctProy !== null) footer += ' (' + fmtPct(r.pctProy * 100) + ')';
+    if (r.comisionProy !== null) footer += (footer ? ' · ' : '') + 'Comisión proyectada: <b>' + fmtMoney(r.comisionProy) + '</b>';
+    html += '<div class="card-footer">' + footer + '</div>';
+    html += '</div>';
+  }
+  cont.innerHTML = html;
+}
+
+// ---- Render histórico (v1.3) ----
+function renderSelectorHistorico() {
+  const sel = document.getElementById('selectPeriodo');
+  const prevCal = periodoAnterior(state.reporte.periodo);
+  const set = new Set();
+  if (prevCal) set.add(prevCal);
+  for (const p of periodosOrdenados()) set.add(p);
+  const lista = Array.from(set).filter(p => p !== state.reporte.periodo).sort().reverse();
+  if (!periodoComparar || lista.indexOf(periodoComparar) < 0) {
+    periodoComparar = (prevCal && lista.indexOf(prevCal) >= 0) ? prevCal : (lista[0] || null);
+  }
+  let opts = '';
+  for (const p of lista) {
+    const h = state.historico[p];
+    let label = p;
+    if (!h) label += ' (sin datos)';
+    else if (h.manual) label += ' (manual)';
+    opts += '<option value="' + esc(p) + '"' + (p === periodoComparar ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }
+  sel.innerHTML = opts;
+  return periodoComparar;
+}
+
+function renderKPIsHistorico(comp) {
+  const t = comp.totales;
+  document.getElementById('metricasHistorico').innerHTML =
+    '<div class="metrica"><div class="lab">Ventas mes actual</div><div class="val">' + fmtMoney(t.ventasAct) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Ventas mes anterior</div><div class="val">' + fmtMoney(t.ventasPrev) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Variación de ventas</div><div class="val ' + claseVariacion(t.varVentas) + '">' + fmtVariacion(t.varVentas) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Objetivo mes actual</div><div class="val">' + (t.objA > 0 ? fmtMoney(t.objA) : '—') + '</div></div>' +
+    '<div class="metrica"><div class="lab">Objetivo mes anterior</div><div class="val">' + (t.objP === null || t.objP <= 0 ? '—' : fmtMoney(t.objP)) + '</div></div>' +
+    '<div class="metrica"><div class="lab">Incremento de objetivo</div><div class="val ' + claseVariacion(t.incObj) + '">' + fmtVariacion(t.incObj) + '</div></div>';
+}
+
+function renderTablaHistorico(comp) {
+  const tbody = document.querySelector('#tablaHistorico tbody');
+  let html = '';
+  for (const r of comp.rows) {
+    html += '<tr>' +
+      '<td>' + esc(r.vendedor) + '</td>' +
+      '<td class="num">' + fmtMoney(r.ventasPrev) + '</td>' +
+      '<td class="num">' + fmtMoney(r.ventasAct) + '</td>' +
+      '<td class="num ' + claseVariacion(r.varVentas) + '">' + fmtVariacion(r.varVentas) + '</td>' +
+      '<td class="num">' + (r.objP > 0 ? fmtMoney(r.objP) : '—') + '</td>' +
+      '<td class="num">' + (r.objA > 0 ? fmtMoney(r.objA) : '—') + '</td>' +
+      '<td class="num ' + claseVariacion(r.incObj) + '">' + fmtVariacion(r.incObj) + '</td>' +
+      '<td class="num">' + fmtMoney(r.proyeccion) + '</td>' +
+      '<td class="num">' + (r.pctProy === null ? '—' : fmtPct(r.pctProy * 100)) + '</td>' +
+      '</tr>';
+  }
+  const t = comp.totales;
+  html += '<tr class="totales"><td>TOTAL</td>' +
+    '<td class="num">' + fmtMoney(t.ventasPrev) + '</td>' +
+    '<td class="num">' + fmtMoney(t.ventasAct) + '</td>' +
+    '<td class="num ' + claseVariacion(t.varVentas) + '">' + fmtVariacion(t.varVentas) + '</td>' +
+    '<td class="num">' + (t.objP === null || t.objP <= 0 ? '—' : fmtMoney(t.objP)) + '</td>' +
+    '<td class="num">' + (t.objA > 0 ? fmtMoney(t.objA) : '—') + '</td>' +
+    '<td class="num ' + claseVariacion(t.incObj) + '">' + fmtVariacion(t.incObj) + '</td>' +
+    '<td></td><td></td></tr>';
+  tbody.innerHTML = html;
+}
+
+function renderManualHistorico(periodoSel) {
+  const cont = document.getElementById('tablaManualHistorico');
+  const hist = state.historico[periodoSel] || null;
+  const aggPrev = hist ? (hist.agg || {}) : {};
+  const vendedores = [];
+  const vistos = {};
+  const addV = function (lista) {
+    for (const v of (lista || [])) {
+      const k = normalize(v);
+      if (!vistos[k]) { vistos[k] = true; vendedores.push(v); }
+    }
+  };
+  addV(state.reporte.vendedores);
+  if (hist) addV(hist.vendedores);
+  vendedores.sort();
+  let html = '<table><thead><tr><th>Vendedor</th><th class="num">Ventas mes pasado ($)</th></tr></thead><tbody>';
+  for (const v of vendedores) {
+    const val = aggPrev[v] ? aggPrev[v].total : '';
+    html += '<tr><td>' + esc(v) + '</td>' +
+      '<td class="num"><input type="number" class="manual-venta" min="0" step="any" data-v="' + esc(v) + '" value="' + val + '"></td></tr>';
+  }
+  html += '</tbody></table>';
+  cont.innerHTML = html;
+  document.querySelectorAll('#tablaManualHistorico input.manual-venta').forEach(inp => {
+    inp.addEventListener('change', function () {
+      const v = this.getAttribute('data-v');
+      const val = this.value === '' ? null : toNumber(this.value);
+      guardarVentaManual(periodoSel, v, val);
+    });
+  });
+}
+
+function guardarVentaManual(periodo, vendedor, val) {
+  if (!state.historico[periodo]) {
+    state.historico[periodo] = {
+      nombre: 'Carga manual',
+      guardadoEl: new Date().toISOString(),
+      fechaMax: null,
+      periodo: periodo,
+      agg: {},
+      vendedores: [...state.reporte.vendedores],
+      manual: true
+    };
+  }
+  const h = state.historico[periodo];
+  h.manual = true;
+  if (!h.agg) h.agg = {};
+  if (val === null || val === 0) {
+    delete h.agg[vendedor];
+  } else {
+    h.agg[vendedor] = { total: val, ops: 1 };
+  }
+  if (!h.vendedores) h.vendedores = [];
+  if (val > 0 && h.vendedores.indexOf(vendedor) < 0) h.vendedores.push(vendedor);
+  saveState();
+  renderHistorico();
+}
+
+function archivarActualManual() {
+  if (!state.reporte || !state.reporte.periodo) return;
+  const periodo = state.reporte.periodo;
+  archivarReporteActual();
+  state.reporte = null; // limpia la pantalla: el mes queda archivado como "mes pasado" y listo para el nuevo
+  periodoComparar = null;
+  saveState();
+  render();
+  const el = document.getElementById('estado');
+  el.className = 'estado info';
+  el.innerHTML = '✅ Mes <b>' + esc(periodo) + '</b> archivado como mes anterior. Pantalla limpia: arrastrá el informe del mes nuevo.';
+}
+
+function renderHistorico() {
+  if (!state.reporte) return;
+  const periodoSel = renderSelectorHistorico();
+  if (!periodoSel) {
+    document.getElementById('historicoInfo').textContent = 'Todavía no hay un período anterior para comparar.';
+    document.getElementById('metricasHistorico').innerHTML = '';
+    document.querySelector('#tablaHistorico tbody').innerHTML = '';
+    document.getElementById('tablaManualHistorico').innerHTML = '';
+    return;
+  }
+  const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const fPrev = new Date(+periodoSel.slice(0, 4), +periodoSel.slice(5, 7) - 1, 1);
+  const nombrePrev = MESES[fPrev.getMonth() + 1] + ' ' + fPrev.getFullYear();
+  document.getElementById('historicoInfo').textContent =
+    'Comparando ' + state.reporte.periodo + ' contra ' + periodoSel + ' (' + nombrePrev + '). ' +
+    'El histórico se archiva solo al cargar el Excel del mes siguiente; si falta un mes, cargalo a mano abajo. ' +
+    'El incremento de objetivo suele ser del 20%.';
+  const comp = comparativa(periodoSel);
+  renderKPIsHistorico(comp);
+  renderTablaHistorico(comp);
+  renderManualHistorico(periodoSel);
+}
+
+function render() {
+  renderEstado();
+  renderRequisitosConfig();
+  const hay = !!state.reporte;
+  document.getElementById('seccionObjetivos').classList.toggle('hidden', !hay);
+  document.getElementById('seccionResumen').classList.toggle('hidden', !hay);
+  document.getElementById('seccionProyeccion').classList.toggle('hidden', !hay);
+  document.getElementById('seccionHistorico').classList.toggle('hidden', !hay);
+  document.getElementById('seccionAcciones').classList.toggle('hidden', !hay);
+  if (!hay) return;
+  const eff = objetivosEfectivos();
+  const reqTxt = requisitosActuales();
+  const f = state.reporte.fechaMax ? new Date(state.reporte.fechaMax) : new Date();
+  const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  document.getElementById('periodoInfo').textContent =
+    'Período ' + state.reporte.periodo + ' (' + MESES[f.getMonth() + 1] + ' ' + f.getFullYear() + '). Los objetivos se guardan solos y se recuperan el mes siguiente. Metas de unidades: plan canje ' + reqTxt.planCanje + ' · reparación ' + reqTxt.reparacion + ' · garantía ' + reqTxt.garantia + '.';
+  renderObjetivos(eff);
+  renderResumen(eff);
+  renderProyeccion(eff);
+  renderHistorico();
+}
+// ---- Descargas / CSV / respaldo ----
+function csvField(s) {
+  s = String(s);
+  return (/[;"]/.test(s)) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function descargar(nombre, contenido, tipo) {
+  const blob = new Blob(['\ufeff' + contenido], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function resumenCSV() {
+  const eff = objetivosEfectivos();
+  const req = requisitosActuales();
+  const resumen = calcularResumen(state.reporte.agg, eff);
+  const lines = ['Vendedor;Ventas Total;Objetivo;% Cumplimiento;Tasa;Comision;Llega 80%;Llega 100%;Ganaria 80%;Ganaria 100%;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Requisitos OK'];
+  for (const r of resumen) {
+    lines.push([csvField(r.vendedor), csvNum(r.ventas), r.objetivo > 0 ? csvNum(r.objetivo) : '',
+      r.cumpl === null ? '' : csvPct(r.cumpl * 100), r.cumpl === null ? '' : csvPct(r.tasa * 100), csvNum(r.comision),
+      r.objetivo > 0 ? (r.llega80 ? 'Si' : 'No') : '', r.objetivo > 0 ? (r.llega100 ? 'Si' : 'No') : '',
+      r.objetivo > 0 ? csvNum(r.ganaria80) : '', r.objetivo > 0 ? csvNum(r.ganaria100) : '',
+      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia),
+      r.objetivo > 0 ? (r.reqOk ? 'Si' : 'No') : ''].join(';'));
+  }
+  const vTot = resumen.reduce((s, r) => s + r.ventas, 0);
+  const cTot = resumen.reduce((s, r) => s + r.comision, 0);
+  const g80 = resumen.reduce((s, r) => s + (r.ganaria80 || 0), 0);
+  const g100 = resumen.reduce((s, r) => s + (r.ganaria100 || 0), 0);
+  lines.push(['TOTAL', csvNum(vTot), '', '', '', csvNum(cTot), '', '', csvNum(g80), csvNum(g100), '', '', '', ''].join(';'));
+  return lines.join('\r\n');
+}
+function proyeccionCSV() {
+  const eff = objetivosEfectivos();
+  const dias = diasHabiles(new Date(state.reporte.fechaMax));
+  const proy = calcularProyeccion(state.reporte.agg, eff, dias);
+  const req = requisitosActuales();
+  const lines = ['Vendedor;Ventas;Objetivo;Meta 80%;Falta 80%;Necesita por dia (80%);Falta 100%;Necesita por dia (100%);Ritmo actual;Proyeccion;% Proyectado;Tasa;Comision Proyectada;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Requisitos OK'];
+  for (const r of proy) {
+    lines.push([csvField(r.vendedor), csvNum(r.ventas), r.objetivo > 0 ? csvNum(r.objetivo) : '',
+      r.objetivo > 0 ? csvNum(r.meta80) : '',
+      r.falta80 === null ? '' : csvNum(r.falta80), r.necesita80 === null ? '' : csvNum(r.necesita80),
+      r.falta100 === null ? '' : csvNum(r.falta100), r.necesita100 === null ? '' : csvNum(r.necesita100),
+      r.ritmo === null ? '' : csvNum(r.ritmo), r.proyeccion === null ? '' : csvNum(r.proyeccion),
+      r.pctProy === null ? '' : csvPct(r.pctProy * 100), r.tasaProy === null ? '' : csvPct(r.tasaProy * 100),
+      r.comisionProy === null ? '' : csvNum(r.comisionProy),
+      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia),
+      r.objetivo > 0 ? (r.reqOk ? 'Si' : 'No') : ''].join(';'));
+  }
+  return lines.join('\r\n');
+}
+function exportarRespaldo() {
+  const nombre = 'respaldo_comisiones_' + (state.reporte ? state.reporte.periodo : 'vacio') + '.json';
+  descargar(nombre, JSON.stringify(state, null, 2), 'application/json');
+}
+function importarRespaldo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || typeof parsed !== 'object') throw new Error('Formato inválido.');
+      state = {
+        reporte: parsed.reporte || null,
+        objetivos: parsed.objetivos || {},
+        historico: parsed.historico || {},
+        requisitos: Object.assign({}, REQUISITOS_DEFAULT, parsed.requisitos || {}),
+        canjeManual: parsed.canjeManual || {}
+      };
+      saveState();
+      render();
+    } catch (err) {
+      mostrarError('No se pudo importar el respaldo: ' + (err.message || 'archivo inválido'));
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function borrarDatos() {
+  if (!confirm('¿Borrar todos los datos guardados (informe, objetivos e histórico)?')) return;
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  state = { reporte: null, objetivos: {}, historico: {}, requisitos: REQUISITOS_DEFAULT, canjeManual: {} };
+  periodoComparar = null;
+  render();
+}
+
+// ---- Carga del archivo ----
+function procesarArchivo(file) {
+  subirAlPanel('ventas', file);
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      if (!wb.SheetNames.length) throw new Error('El archivo no tiene hojas.');
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      const parsed = parseReport(aoa);
+      if (state.reporte && state.reporte.periodo && state.reporte.periodo !== parsed.periodo) {
+        archivarReporteActual();
+      }
+      state.reporte = {
+        nombre: file.name,
+        guardadoEl: new Date().toISOString(),
+        fechaMax: parsed.fechaMax ? parsed.fechaMax.toISOString() : null,
+        periodo: parsed.periodo,
+        agg: parsed.agg,
+        vendedores: parsed.vendedores,
+        formato: parsed.formato,
+        detalle: parsed.detalle
+      };
+      saveState();
+      render();
+    } catch (err) {
+      mostrarError(err.message || 'No se pudo leer el archivo.');
+    }
+  };
+  reader.onerror = function () { mostrarError('No se pudo leer el archivo.'); };
+  reader.readAsArrayBuffer(file);
+}
+
+// ---- Versión ----
+function updateVersionTag() {
+  document.getElementById('versionTag').innerHTML =
+    'v' + VERSION + ' <span class="pill ' + ESTADO + '">' + (ESTADO === 'estable' ? 'ESTABLE' : 'EN PRUEBA') + '</span>';
+}
+
+// ---- Eventos ----
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+dropZone.addEventListener('click', () => fileInput.click());
+['dragover', 'dragenter'].forEach(ev => dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+dropZone.addEventListener('drop', function (e) {
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) procesarArchivo(f);
+});
+fileInput.addEventListener('change', function (e) {
+  if (e.target.files[0]) procesarArchivo(e.target.files[0]);
+  fileInput.value = '';
+});
+
+document.getElementById('btnCSV').addEventListener('click', () => descargar('comisiones_' + state.reporte.periodo + '.csv', resumenCSV(), 'text/csv;charset=utf-8;'));
+document.getElementById('btnCSVProy').addEventListener('click', () => descargar('proyeccion_' + state.reporte.periodo + '.csv', proyeccionCSV(), 'text/csv;charset=utf-8;'));
+document.getElementById('btnExportar').addEventListener('click', exportarRespaldo);
+document.getElementById('btnImportar').addEventListener('click', () => document.getElementById('importInput').click());
+document.getElementById('importInput').addEventListener('change', importarRespaldo);
+document.getElementById('btnBorrar').addEventListener('click', borrarDatos);
+document.getElementById('selectPeriodo').addEventListener('change', function () {
+  periodoComparar = this.value;
+  renderHistorico();
+});
+document.getElementById('btnManualHistorico').addEventListener('click', function () {
+  const cont = document.getElementById('manualHistorico');
+  const mostrar = cont.classList.contains('hidden');
+  cont.classList.toggle('hidden', !mostrar);
+  this.textContent = mostrar ? '▲ Ocultar carga manual' : '✍️ Cargar mes anterior a mano';
+});
+document.getElementById('btnArchivarActual').addEventListener('click', archivarActualManual);
+
+function bindRequisitosConfig() {
+  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia' };
+  for (const id in ids) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.addEventListener('change', function () {
+      const k = ids[id];
+      state.requisitos[k] = Math.max(0, Math.round(toNumber(this.value)));
+      saveState();
+      render();
+    });
+  }
+}
+
+// ---- Conexión con el Panel (depósito central de Excel) ----
+async function panelLista() {
+  try { const r = await fetch('/api/archivos', { cache: 'no-store' }); if (r.ok) return (await r.json()).archivos || {}; } catch (e) {}
+  return null;
+}
+function subirAlPanel(tipo, file) {
+  try { fetch('/api/archivos/' + tipo, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Nombre': encodeURIComponent(file.name) }, body: file }).then(r => r.json()).then(j => { if (j && j.archivo && j.archivo.fecha) localStorage.setItem('panel_fecha_' + tipo, j.archivo.fecha); }).catch(function () {}); } catch (e) {}
+}
+async function bajarDelPanelCom() {
+  const lista = await panelLista();
+  if (!lista) return;
+  const v = lista.ventas;
+  if (v && v.cargado && v.fecha && localStorage.getItem('panel_fecha_ventas') !== v.fecha) {
+    try {
+      const r = await fetch('/api/archivos/ventas', { cache: 'no-store' });
+      if (r.ok) { const buf = await r.arrayBuffer(); localStorage.setItem('panel_fecha_ventas', v.fecha); procesarArchivo(new File([buf], v.nombre || 'ventas.xlsx')); }
+    } catch (e) {}
+  }
+}
+
+// ---- Pestañas ----
+function bindTabs() {
+  const tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs .tab'));
+  const panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+  tabs.forEach(b => b.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    panels.forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const p = document.getElementById('tab' + (b.dataset.tab === 'comisiones' ? 'Comisiones' : 'Config'));
+    if (p) p.classList.add('active');
+  }));
+}
+
+// ---- Inicio ----
+(async function iniciar() {
+  loadState();
+  updateVersionTag();
+  bindTabs();
+  bindRequisitosConfig();
+  if (MODO_COMPARTIDO) {
+    SOLO_LECTURA = true;
+    await cargarDatosCompartidos();
+  } else {
+    await syncCargar();
+    bajarDelPanelCom();
+  }
+  render();
+  aplicarModoLectura();
+})();
+</script>
+</body>
+</html>
