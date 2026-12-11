@@ -363,7 +363,7 @@
 'use strict';
 
 // ---- Versión (se actualiza al etiquetar "estable") ----
-const VERSION = '1.6.0-compartida';
+const VERSION = '1.6.1-compartida';
 const ESTADO = 'prueba'; // 'prueba' | 'estable'
 const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): arranca con los datos del local, pero se puede cargar un informe propio
 const DATOS_JSON = 'datos.json';
@@ -892,7 +892,7 @@ async function syncCargar() {
   aplicarModoLectura();
 }
 
-async function cargarDatosCompartidos() {
+async function cargarDatosCompartidos(forzarPanel) {
   let d = null;
   try {
     const r = await fetch(DATOS_JSON + '?v=' + Date.now(), { cache: 'no-store' });
@@ -908,7 +908,7 @@ async function cargarDatosCompartidos() {
   const fechaPropia = leerFechaLocal();
   const msPropia = fechaPropia ? Date.parse(fechaPropia) : NaN;
 
-  if (!isNaN(msPropia) && !isNaN(fechaPanel) && msPropia > fechaPanel) {
+  if (!forzarPanel && !isNaN(msPropia) && !isNaN(fechaPanel) && msPropia > fechaPanel) {
     DATOS_ORIGEN = 'local';
     return; // el informe propio es más nuevo: no lo pisamos
   }
@@ -932,15 +932,61 @@ function actualizarBanner() {
     b.style.cssText = 'background:#e7f1ff;color:#0b3d6b;border:1px solid #b6d4fe;padding:10px 16px;border-radius:10px;margin:16px auto 0;max-width:1060px;font-size:.9rem;text-align:center;';
     document.body.insertBefore(b, document.body.firstChild);
   }
+  let texto;
   if (DATOS_ORIGEN === 'local') {
     const g = state.reporte && state.reporte.guardadoEl ? new Date(state.reporte.guardadoEl) : null;
-    b.textContent = '📁 Estás viendo tu propio informe' + (g ? ' (cargado el ' + g.toLocaleString('es-AR') + ')' : '') + '. Cuando el local publique datos más nuevos, se van a actualizar solos.';
+    texto = '📁 Estás viendo tu propio informe' + (g ? ' (cargado el ' + g.toLocaleString('es-AR') + ')' : '') + '. Cuando el local publique datos más nuevos, se van a actualizar solos.';
   } else if (state.reporte) {
-    b.textContent = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Si cargás tu propio informe, pasás a ver tus números; cuando el local publique datos más nuevos, se actualizan solos.';
+    texto = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Si cargás tu propio informe, pasás a ver tus números; cuando el local publique datos más nuevos, se actualizan solos.';
   } else {
-    b.textContent = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Podés cargar tu propio informe en la pestaña ⚙️ Configuración.';
+    texto = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Podés cargar tu propio informe en la pestaña ⚙️ Configuración.';
   }
+  const estiloBoton = 'background:#fff;color:#0b3d6b;border:1px solid #0b3d6b;border-radius:8px;padding:6px 12px;font-size:.85rem;cursor:pointer;font-weight:600;';
+  b.innerHTML =
+    '<div>' + texto + '</div>' +
+    '<div style="margin-top:8px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;">' +
+      '<button type="button" id="btnRefrescar" style="' + estiloBoton + '">🔄 Actualizar datos</button>' +
+      (DATOS_ORIGEN === 'local' ? '<button type="button" id="btnVolverPanel" style="' + estiloBoton + '">↩️ Volver a los datos del local</button>' : '') +
+      '<span id="refrescoInfo" style="opacity:.75;font-size:.82rem;"></span>' +
+    '</div>';
   b.style.display = 'block';
+  const bt = document.getElementById('btnRefrescar');
+  if (bt) bt.addEventListener('click', function () { refrescarDatos(false); });
+  const bv = document.getElementById('btnVolverPanel');
+  if (bv) bv.addEventListener('click', function () { refrescarDatos(true); });
+}
+
+// Botón "Actualizar datos": vuelve a pedir datos.json sin usar copia guardada,
+// redibuja la pantalla y avisa qué encontró (con la hora del control).
+async function refrescarDatos(volverAlPanel) {
+  const bt = document.getElementById('btnRefrescar');
+  if (bt) { bt.disabled = true; bt.textContent = '⏳ Buscando...'; }
+  const antes = DATOS_TEXTO;
+  let ok = true;
+  if (volverAlPanel) {
+    try { localStorage.removeItem(DATOS_LOCAL_FECHA_LS); } catch (e) {}
+    DATOS_ORIGEN = 'panel';
+  }
+  try {
+    await cargarDatosCompartidos(volverAlPanel);
+  } catch (e) {
+    ok = false;
+  }
+  render();
+  actualizarBanner();
+  const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  let msg;
+  if (!ok) {
+    msg = '⚠️ No se pudo revisar. Probá de nuevo.';
+  } else if (DATOS_ORIGEN === 'local') {
+    msg = 'ℹ️ Seguís viendo tu informe propio · el del local es del ' + (DATOS_TEXTO || 'día de hoy') + ' · revisado ' + hora;
+  } else if (antes && DATOS_TEXTO && antes !== DATOS_TEXTO) {
+    msg = '✔ Datos nuevos: ' + DATOS_TEXTO + ' · revisado ' + hora;
+  } else {
+    msg = '✔ Sin novedades · datos al ' + (DATOS_TEXTO || 'día de hoy') + ' · revisado ' + hora;
+  }
+  const info = document.getElementById('refrescoInfo');
+  if (info) info.textContent = msg;
 }
 
 function mostrarError(msg) {
