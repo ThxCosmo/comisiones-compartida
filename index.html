@@ -337,7 +337,7 @@
         </div>
         <input type="file" id="fileInput" accept=".xls,.xlsx" hidden>
         <div id="estado" class="estado"></div>
-        <p class="small" style="margin-top:10px">También podés subir el informe una sola vez desde la pestaña <b>⚙️ Config</b> del Panel y esta app lo toma solo.</p>
+        <p class="small" style="margin-top:10px">Si cargás tu propio informe acá, va a mandar sobre los datos del local hasta que publiquen datos más nuevos.</p>
       </section>
 
       <section class="card">
@@ -354,7 +354,7 @@
   </div>
 
   <footer>
-    <span id="versionTag"></span> · versión compartida · datos del local · solo lectura.
+    <span id="versionTag"></span> · versión compartida · arranca con los datos del local y podés cargar tu propio informe.
   </footer>
 
 <script src="datos.js"></script>
@@ -363,11 +363,12 @@
 'use strict';
 
 // ---- Versión (se actualiza al etiquetar "estable") ----
-const VERSION = '1.5.0-compartida';
-const ESTADO = 'estable'; // 'prueba' | 'estable'
-const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): solo lectura + datos del local
+const VERSION = '1.6.0-compartida';
+const ESTADO = 'prueba'; // 'prueba' | 'estable'
+const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): arranca con los datos del local, pero se puede cargar un informe propio
 const DATOS_JSON = 'datos.json';
 const DATOS_FECHA_LS = 'compartido_comisiones_fecha';
+const DATOS_LOCAL_FECHA_LS = 'compartido_comisiones_local_fecha'; // cuándo se cargó un informe propio en este navegador
 
 // ---- Reglas de negocio ----
 const TASA_SUPERA_100 = 0.035;
@@ -844,6 +845,13 @@ function aplicarCompartidos(d) {
   if (d.canjeManual) state.canjeManual = d.canjeManual;
 }
 let DATOS_TEXTO = '';
+let DATOS_ORIGEN = 'panel'; // 'panel' (datos del local) | 'local' (informe propio cargado acá)
+function leerFechaLocal() {
+  try { return localStorage.getItem(DATOS_LOCAL_FECHA_LS) || null; } catch (e) { return null; }
+}
+function marcarInformePropio() {
+  try { localStorage.setItem(DATOS_LOCAL_FECHA_LS, new Date().toISOString()); } catch (e) {}
+}
 function aplicarModoLectura() {
   let b = document.getElementById('bannerSoloLectura');
   if (!SOLO_LECTURA) { if (b) b.style.display = 'none'; return; }
@@ -866,7 +874,7 @@ function aplicarModoLectura() {
   document.querySelectorAll('#tablaObjetivos input.canje').forEach(function (el) { el.disabled = true; });
 }
 function syncGuardar() {
-  if (SOLO_LECTURA) return;
+  if (SOLO_LECTURA || MODO_COMPARTIDO) return;
   try {
     fetch('/api/datos/' + APP_KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(camposCompartidos()) });
   } catch (e) {}
@@ -893,12 +901,46 @@ async function cargarDatosCompartidos() {
   if (!d) d = window.DATOS_COMPARTIDOS || null;
   if (!d || !d.datos) return;
   DATOS_TEXTO = d.fechaTexto || '';
+
+  // Si en este navegador hay un informe propio, comparamos fechas:
+  // gana el dato más reciente (los del local de la PC o el informe propio).
+  const fechaPanel = d.fecha ? Date.parse(d.fecha) : NaN;
+  const fechaPropia = leerFechaLocal();
+  const msPropia = fechaPropia ? Date.parse(fechaPropia) : NaN;
+
+  if (!isNaN(msPropia) && !isNaN(fechaPanel) && msPropia > fechaPanel) {
+    DATOS_ORIGEN = 'local';
+    return; // el informe propio es más nuevo: no lo pisamos
+  }
+
   state = { reporte: null, objetivos: {}, historico: {}, requisitos: Object.assign({}, REQUISITOS_DEFAULT), canjeManual: {} };
   aplicarCompartidos(d.datos);
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(state));
     localStorage.setItem(DATOS_FECHA_LS, d.fecha || (new Date()).toISOString());
+    localStorage.removeItem(DATOS_LOCAL_FECHA_LS);
   } catch (e) {}
+  DATOS_ORIGEN = 'panel';
+}
+
+function actualizarBanner() {
+  if (!MODO_COMPARTIDO) return;
+  let b = document.getElementById('bannerCompartido');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'bannerCompartido';
+    b.style.cssText = 'background:#e7f1ff;color:#0b3d6b;border:1px solid #b6d4fe;padding:10px 16px;border-radius:10px;margin:16px auto 0;max-width:1060px;font-size:.9rem;text-align:center;';
+    document.body.insertBefore(b, document.body.firstChild);
+  }
+  if (DATOS_ORIGEN === 'local') {
+    const g = state.reporte && state.reporte.guardadoEl ? new Date(state.reporte.guardadoEl) : null;
+    b.textContent = '📁 Estás viendo tu propio informe' + (g ? ' (cargado el ' + g.toLocaleString('es-AR') + ')' : '') + '. Cuando el local publique datos más nuevos, se van a actualizar solos.';
+  } else if (state.reporte) {
+    b.textContent = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Si cargás tu propio informe, pasás a ver tus números; cuando el local publique datos más nuevos, se actualizan solos.';
+  } else {
+    b.textContent = '🔄 Datos del local al ' + (DATOS_TEXTO || 'día de hoy') + '. Podés cargar tu propio informe en la pestaña ⚙️ Configuración.';
+  }
+  b.style.display = 'block';
 }
 
 function mostrarError(msg) {
@@ -1384,9 +1426,11 @@ function importarRespaldo(e) {
 function borrarDatos() {
   if (!confirm('¿Borrar todos los datos guardados (informe, objetivos e histórico)?')) return;
   try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  try { localStorage.removeItem(DATOS_LOCAL_FECHA_LS); } catch (e) {}
   state = { reporte: null, objetivos: {}, historico: {}, requisitos: REQUISITOS_DEFAULT, canjeManual: {} };
   periodoComparar = null;
   render();
+  if (MODO_COMPARTIDO) { DATOS_ORIGEN = 'panel'; actualizarBanner(); }
 }
 
 // ---- Carga del archivo ----
@@ -1416,6 +1460,11 @@ function procesarArchivo(file) {
       };
       saveState();
       render();
+      if (MODO_COMPARTIDO) {
+        marcarInformePropio();
+        DATOS_ORIGEN = 'local';
+        actualizarBanner();
+      }
     } catch (err) {
       mostrarError(err.message || 'No se pudo leer el archivo.');
     }
@@ -1483,6 +1532,7 @@ async function panelLista() {
   return null;
 }
 function subirAlPanel(tipo, file) {
+  if (MODO_COMPARTIDO) return;
   try { fetch('/api/archivos/' + tipo, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-Nombre': encodeURIComponent(file.name) }, body: file }).then(r => r.json()).then(j => { if (j && j.archivo && j.archivo.fecha) localStorage.setItem('panel_fecha_' + tipo, j.archivo.fecha); }).catch(function () {}); } catch (e) {}
 }
 async function bajarDelPanelCom() {
@@ -1517,14 +1567,15 @@ function bindTabs() {
   bindTabs();
   bindRequisitosConfig();
   if (MODO_COMPARTIDO) {
-    SOLO_LECTURA = true;
+    SOLO_LECTURA = false;
+    DATOS_ORIGEN = leerFechaLocal() ? 'local' : 'panel';
     await cargarDatosCompartidos();
   } else {
     await syncCargar();
     bajarDelPanelCom();
   }
   render();
-  aplicarModoLectura();
+  if (MODO_COMPARTIDO) actualizarBanner(); else aplicarModoLectura();
 })();
 </script>
 </body>

@@ -6,13 +6,18 @@ No hace falta instalar nada. Solo abri el link que te pasaron
 en el navegador (Chrome o Edge, en la compu o en el celular).
 
 - La app ya viene con las ventas, los objetivos y el historico
-  del mes cargados.
+  del mes cargados (los datos del local).
 - Vas a ver la tabla de comisiones (verde/amarillo/rojo), la
   proyeccion y el historico de meses.
 - Podes descargar el resumen y la proyeccion en CSV.
+- Tambien podes cargar TU propio informe de ventas (Excel) y
+  usar la app completa: comisiones, objetivos, tildes, etc.
 
-Los datos son los del local. Para verlos actualizados,
-recarga la pagina (boton de recargar, o F5 en la compu).
+SIEMPRE GANA EL DATO MAS RECIENTE:
+  - Si cargas un Excel mas nuevo que el del local, ves tus numeros.
+  - Si el local publica datos mas nuevos, se actualizan solos
+    al recargar la pagina.
 
-No se puede cambiar nada (es solo lectura).
+Para ver los datos actualizados del local, recarga la pagina
+(boton de recargar, o F5 en la compu).
 ============================================================
