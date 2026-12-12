@@ -246,7 +246,7 @@
       🟡 <b>80–99,9%</b> → <b>2%</b> ·
       🔴 <b>&lt; 80%</b> → sin comisión ·
       🛡️ las garantías ya vienen incluidas en el "Total".<br>
-      ✅ Para el <b>verde</b> además hay que cumplir: plan canje, reparación y garantía extendida.
+      ✅ Para el <b>verde</b> además hay que cumplir: plan canje, reparación, garantía extendida y antivirus.
     </p>
   </header>
 
@@ -261,7 +261,7 @@
       <h2>🎯 Objetivos mensuales</h2>
       <p class="small" id="periodoInfo"></p>
       <table id="tablaObjetivos">
-        <thead><tr><th>Vendedor</th><th class="num">Ventas (mes)</th><th class="num">Operaciones</th><th class="num">Objetivo mensual ($)</th><th class="num">% Cumplido</th><th>✅ Plan canje</th><th class="num">🔧 Reparación</th><th class="num">🛡️ Garantía</th></tr></thead>
+        <thead><tr><th>Vendedor</th><th class="num">Ventas (mes)</th><th class="num">Operaciones</th><th class="num">Objetivo mensual ($)</th><th class="num">% Cumplido</th><th>✅ Plan canje</th><th class="num">🔧 Reparación</th><th class="num">🛡️ Garantía</th><th class="num">🦠 Antivirus</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -347,8 +347,9 @@
           <div class="campo"><label for="reqPlanCanje">Plan canje</label><input type="number" id="reqPlanCanje" class="req" min="0" step="1"></div>
           <div class="campo"><label for="reqReparacion">Reparación</label><input type="number" id="reqReparacion" class="req" min="0" step="1"></div>
           <div class="campo"><label for="reqGarantia">Garantía extendida</label><input type="number" id="reqGarantia" class="req" min="0" step="1"></div>
+          <div class="campo"><label for="reqAntivirus">Antivirus</label><input type="number" id="reqAntivirus" class="req" min="0" step="1"></div>
         </div>
-        <p class="small">El <b>plan canje</b> se marca a mano con la tilde en la tabla de objetivos (al vender un canje). La <b>reparación</b> y la <b>garantía extendida</b> se cuentan solas desde el informe de ventas.</p>
+        <p class="small">El <b>plan canje</b> se marca a mano con la tilde en la tabla de objetivos (al vender un canje). La <b>reparación</b>, la <b>garantía extendida</b> y el <b>antivirus</b> se cuentan solos desde el informe de ventas (el antivirus se reconoce por el nombre del artículo, por ejemplo "Norton Antivirus").</p>
       </section>
     </div>
   </div>
@@ -363,7 +364,7 @@
 'use strict';
 
 // ---- Versión (se actualiza al etiquetar "estable") ----
-const VERSION = '1.6.1-compartida';
+const VERSION = '1.6.2-compartida';
 const ESTADO = 'estable'; // 'prueba' | 'estable'
 const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): arranca con los datos del local, pero se puede cargar un informe propio
 const DATOS_JSON = 'datos.json';
@@ -378,7 +379,7 @@ const UMBRAL_80 = 0.8;
 
 // ---- Estado persistente ----
 const LS_KEY = 'comision_app_state_v1';
-const REQUISITOS_DEFAULT = { planCanje: 1, reparacion: 1, garantia: 1 };
+const REQUISITOS_DEFAULT = { planCanje: 1, reparacion: 1, garantia: 1, antivirus: 5 };
 let state = { reporte: null, objetivos: {}, historico: {}, requisitos: REQUISITOS_DEFAULT, canjeManual: {} };
 let periodoComparar = null; // período elegido para comparar en "Seguimiento Histórico"
 
@@ -472,6 +473,10 @@ function esGarantia(garAsoc, articulo) {
   const a = normalize(articulo || '');
   return a.indexOf('garant') !== -1 || a.indexOf('protegid') !== -1;
 }
+function esAntivirus(grupo, tipo, articulo) {
+  const s = normalize([grupo || '', tipo || '', articulo || ''].join(' '));
+  return s.indexOf('antivirus') !== -1 || s.indexOf('norton') !== -1;
+}
 function esFilaEncabezado(vals) {
   const n = (vals || []).map(normalize);
   if (n.indexOf('vendedor') === -1) return false;
@@ -539,11 +544,12 @@ function parseReport(aoa) {
     const garAsoc = iGarantia >= 0 ? String(row[iGarantia] == null ? '' : row[iGarantia]).trim() : '';
     let cantidad = iCantidad >= 0 ? toNumber(row[iCantidad]) : 1;
     if (!cantidad) cantidad = 1;
-    if (!agg[vendedor]) agg[vendedor] = { total: 0, ops: 0, reparaciones: 0, garantias: 0 };
+    if (!agg[vendedor]) agg[vendedor] = { total: 0, ops: 0, reparaciones: 0, garantias: 0, antivirus: 0 };
     agg[vendedor].total += total;
     agg[vendedor].ops += 1;
     if (esReparacion(grupo, tipo)) agg[vendedor].reparaciones += cantidad;
     if (esGarantia(garAsoc, articulo)) agg[vendedor].garantias += cantidad;
+    if (esAntivirus(grupo, tipo, articulo)) agg[vendedor].antivirus += cantidad;
     if (total < 0) negativos++;
     cont++;
   }
@@ -552,6 +558,7 @@ function parseReport(aoa) {
     agg[k].total = Math.round(agg[k].total * 100) / 100;
     agg[k].reparaciones = Math.round(agg[k].reparaciones || 0);
     agg[k].garantias = Math.round(agg[k].garantias || 0);
+    agg[k].antivirus = Math.round(agg[k].antivirus || 0);
   }
   const vendedores = Object.keys(agg).sort();
   const formato = detectarFormatoReporte(aoa, headers);
@@ -617,8 +624,9 @@ function calcularResumen(agg, objetivos) {
     const canje = canjeHecho(vendedor, periodo) ? req.planCanje : 0;
     const rep = agg[vendedor].reparaciones || 0;
     const gar = agg[vendedor].garantias || 0;
+    const av = agg[vendedor].antivirus || 0;
     const cumpl = objetivo > 0 ? ventas / objetivo : null;
-    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia;
+    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia && av >= req.antivirus;
     let tasa = 0, estado;
     if (objetivo <= 0) {
       estado = 'gris';
@@ -634,7 +642,7 @@ function calcularResumen(agg, objetivos) {
     const llega100 = objetivo > 0 ? (cumpl >= UMBRAL_100) : false;
     const ganaria80 = objetivo > 0 ? Math.round(UMBRAL_80 * objetivo * TASA_ALCANZA_80 * 100) / 100 : 0;
     const ganaria100 = objetivo > 0 ? Math.round(objetivo * TASA_SUPERA_100 * 100) / 100 : 0;
-    rows.push({ vendedor, ventas, objetivo, cumpl, tasa, comision, ops: agg[vendedor].ops, llega80, llega100, ganaria80, ganaria100, canje, rep, gar, reqOk, estado });
+    rows.push({ vendedor, ventas, objetivo, cumpl, tasa, comision, ops: agg[vendedor].ops, llega80, llega100, ganaria80, ganaria100, canje, rep, gar, av, reqOk, estado });
   }
   rows.sort((a, b) => b.comision - a.comision);
   return rows;
@@ -658,7 +666,8 @@ function calcularProyeccion(agg, objetivos, dias) {
     const canje = canjeHecho(vendedor, periodo) ? req.planCanje : 0;
     const rep = agg[vendedor].reparaciones || 0;
     const gar = agg[vendedor].garantias || 0;
-    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia;
+    const av = agg[vendedor].antivirus || 0;
+    const reqOk = canje >= req.planCanje && rep >= req.reparacion && gar >= req.garantia && av >= req.antivirus;
     let pctProy = null, tasaProy = null, comisionProy = null;
     if (objetivo > 0 && proyeccion !== null) {
       pctProy = proyeccion / objetivo;
@@ -672,7 +681,7 @@ function calcularProyeccion(agg, objetivos, dias) {
     else if (pctProy !== null && pctProy >= UMBRAL_100 && reqOk) estado = 'verde';
     else if (pctProy !== null && pctProy >= UMBRAL_80) estado = 'amarillo';
     else estado = 'rojo';
-    rows.push({ vendedor, ventas, objetivo, meta80, falta80, necesita80, falta100, necesita100, ritmo, proyeccion, pctProy, tasaProy, comisionProy, canje, rep, gar, reqOk, estado });
+    rows.push({ vendedor, ventas, objetivo, meta80, falta80, necesita80, falta100, necesita100, ritmo, proyeccion, pctProy, tasaProy, comisionProy, canje, rep, gar, av, reqOk, estado });
   }
   rows.sort((a, b) => (b.proyeccion || -Infinity) - (a.proyeccion || -Infinity));
   return rows;
@@ -865,7 +874,7 @@ function aplicarModoLectura() {
     document.body.insertBefore(b, document.body.firstChild);
   }
   b.style.display = 'block';
-  ['dropZone', 'fileInput', 'btnBorrar', 'btnManualHistorico', 'btnArchivarActual', 'btnImportar', 'reqPlanCanje', 'reqReparacion', 'reqGarantia'].forEach(function (id) {
+  ['dropZone', 'fileInput', 'btnBorrar', 'btnManualHistorico', 'btnArchivarActual', 'btnImportar', 'reqPlanCanje', 'reqReparacion', 'reqGarantia', 'reqAntivirus'].forEach(function (id) {
     const el = document.getElementById(id); if (el) el.disabled = true;
   });
   const dz = document.getElementById('dropZone');
@@ -997,7 +1006,7 @@ function mostrarError(msg) {
 
 function renderRequisitosConfig() {
   const req = requisitosActuales();
-  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia' };
+  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia', reqAntivirus: 'antivirus' };
   for (const id in ids) {
     const el = document.getElementById(id);
     if (el) el.value = req[ids[id]];
@@ -1034,9 +1043,11 @@ function renderObjetivos(eff) {
     const cumpl = obj > 0 ? (ventas / obj) * 100 : null;
     const rep = agg[v].reparaciones || 0;
     const gar = agg[v].garantias || 0;
+    const av = agg[v].antivirus || 0;
     const canjeOk = canjeHecho(v, periodo);
     const repOk = rep >= req.reparacion;
     const garOk = gar >= req.garantia;
+    const avOk = av >= req.antivirus;
     html += '<tr>' +
       '<td>' + esc(v) + '</td>' +
       '<td class="num">' + fmtMoney(ventas) + '</td>' +
@@ -1046,6 +1057,7 @@ function renderObjetivos(eff) {
       '<td><input type="checkbox" class="canje" data-v="' + esc(v) + '"' + (canjeOk ? ' checked' : '') + '></td>' +
       '<td class="num req-cell"><span class="' + (repOk ? 'ok' : 'falta') + '">' + rep + '/' + req.reparacion + '</span></td>' +
       '<td class="num req-cell"><span class="' + (garOk ? 'ok' : 'falta') + '">' + gar + '/' + req.garantia + '</span></td>' +
+      '<td class="num req-cell"><span class="' + (avOk ? 'ok' : 'falta') + '">' + av + '/' + req.antivirus + '</span></td>' +
       '</tr>';
   }
   tbody.innerHTML = html;
@@ -1104,21 +1116,23 @@ function clsEstado(estado) {
 
 function htmlReqCell(r) {
   const req = requisitosActuales();
-  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia;
+  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia, a = r.av >= req.antivirus;
   return '<td class="req-cell">' +
     '<span class="' + (c ? 'ok' : 'falta') + '">Canje ' + r.canje + '/' + req.planCanje + '</span> · ' +
     '<span class="' + (p ? 'ok' : 'falta') + '">Rep ' + r.rep + '/' + req.reparacion + '</span> · ' +
-    '<span class="' + (g ? 'ok' : 'falta') + '">Gar ' + r.gar + '/' + req.garantia + '</span>' +
+    '<span class="' + (g ? 'ok' : 'falta') + '">Gar ' + r.gar + '/' + req.garantia + '</span> · ' +
+    '<span class="' + (a ? 'ok' : 'falta') + '">AV ' + r.av + '/' + req.antivirus + '</span>' +
     '</td>';
 }
 
 function htmlReqLine(r) {
   const req = requisitosActuales();
-  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia;
+  const c = r.canje >= req.planCanje, p = r.rep >= req.reparacion, g = r.gar >= req.garantia, a = r.av >= req.antivirus;
   return '<div class="req-line">Requisitos: ' +
     '<b class="' + (c ? 'ok' : 'falta') + '">' + (c ? '✔' : '✘') + ' Plan canje ' + r.canje + '/' + req.planCanje + '</b> · ' +
     '<b class="' + (p ? 'ok' : 'falta') + '">' + (p ? '✔' : '✘') + ' Reparación ' + r.rep + '/' + req.reparacion + '</b> · ' +
-    '<b class="' + (g ? 'ok' : 'falta') + '">' + (g ? '✔' : '✘') + ' Garantía ' + r.gar + '/' + req.garantia + '</b>' +
+    '<b class="' + (g ? 'ok' : 'falta') + '">' + (g ? '✔' : '✘') + ' Garantía ' + r.gar + '/' + req.garantia + '</b> · ' +
+    '<b class="' + (a ? 'ok' : 'falta') + '">' + (a ? '✔' : '✘') + ' Antivirus ' + r.av + '/' + req.antivirus + '</b>' +
     '</div>';
 }
 
@@ -1383,7 +1397,7 @@ function render() {
   const f = state.reporte.fechaMax ? new Date(state.reporte.fechaMax) : new Date();
   const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   document.getElementById('periodoInfo').textContent =
-    'Período ' + state.reporte.periodo + ' (' + MESES[f.getMonth() + 1] + ' ' + f.getFullYear() + '). Los objetivos se guardan solos y se recuperan el mes siguiente. Metas de unidades: plan canje ' + reqTxt.planCanje + ' · reparación ' + reqTxt.reparacion + ' · garantía ' + reqTxt.garantia + '.';
+    'Período ' + state.reporte.periodo + ' (' + MESES[f.getMonth() + 1] + ' ' + f.getFullYear() + '). Los objetivos se guardan solos y se recuperan el mes siguiente. Metas de unidades: plan canje ' + reqTxt.planCanje + ' · reparación ' + reqTxt.reparacion + ' · garantía ' + reqTxt.garantia + ' · antivirus ' + reqTxt.antivirus + '.';
   renderObjetivos(eff);
   renderResumen(eff);
   renderProyeccion(eff);
@@ -1406,20 +1420,20 @@ function resumenCSV() {
   const eff = objetivosEfectivos();
   const req = requisitosActuales();
   const resumen = calcularResumen(state.reporte.agg, eff);
-  const lines = ['Vendedor;Ventas Total;Objetivo;% Cumplimiento;Tasa;Comision;Llega 80%;Llega 100%;Ganaria 80%;Ganaria 100%;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Requisitos OK'];
+  const lines = ['Vendedor;Ventas Total;Objetivo;% Cumplimiento;Tasa;Comision;Llega 80%;Llega 100%;Ganaria 80%;Ganaria 100%;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Antivirus (hecho/meta);Requisitos OK'];
   for (const r of resumen) {
     lines.push([csvField(r.vendedor), csvNum(r.ventas), r.objetivo > 0 ? csvNum(r.objetivo) : '',
       r.cumpl === null ? '' : csvPct(r.cumpl * 100), r.cumpl === null ? '' : csvPct(r.tasa * 100), csvNum(r.comision),
       r.objetivo > 0 ? (r.llega80 ? 'Si' : 'No') : '', r.objetivo > 0 ? (r.llega100 ? 'Si' : 'No') : '',
       r.objetivo > 0 ? csvNum(r.ganaria80) : '', r.objetivo > 0 ? csvNum(r.ganaria100) : '',
-      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia),
+      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia), csvField(r.av + '/' + req.antivirus),
       r.objetivo > 0 ? (r.reqOk ? 'Si' : 'No') : ''].join(';'));
   }
   const vTot = resumen.reduce((s, r) => s + r.ventas, 0);
   const cTot = resumen.reduce((s, r) => s + r.comision, 0);
   const g80 = resumen.reduce((s, r) => s + (r.ganaria80 || 0), 0);
   const g100 = resumen.reduce((s, r) => s + (r.ganaria100 || 0), 0);
-  lines.push(['TOTAL', csvNum(vTot), '', '', '', csvNum(cTot), '', '', csvNum(g80), csvNum(g100), '', '', '', ''].join(';'));
+  lines.push(['TOTAL', csvNum(vTot), '', '', '', csvNum(cTot), '', '', csvNum(g80), csvNum(g100), '', '', '', '', ''].join(';'));
   return lines.join('\r\n');
 }
 function proyeccionCSV() {
@@ -1427,7 +1441,7 @@ function proyeccionCSV() {
   const dias = diasHabiles(new Date(state.reporte.fechaMax));
   const proy = calcularProyeccion(state.reporte.agg, eff, dias);
   const req = requisitosActuales();
-  const lines = ['Vendedor;Ventas;Objetivo;Meta 80%;Falta 80%;Necesita por dia (80%);Falta 100%;Necesita por dia (100%);Ritmo actual;Proyeccion;% Proyectado;Tasa;Comision Proyectada;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Requisitos OK'];
+  const lines = ['Vendedor;Ventas;Objetivo;Meta 80%;Falta 80%;Necesita por dia (80%);Falta 100%;Necesita por dia (100%);Ritmo actual;Proyeccion;% Proyectado;Tasa;Comision Proyectada;Plan canje (hecho/meta);Reparacion (hecho/meta);Garantia (hecho/meta);Antivirus (hecho/meta);Requisitos OK'];
   for (const r of proy) {
     lines.push([csvField(r.vendedor), csvNum(r.ventas), r.objetivo > 0 ? csvNum(r.objetivo) : '',
       r.objetivo > 0 ? csvNum(r.meta80) : '',
@@ -1436,7 +1450,7 @@ function proyeccionCSV() {
       r.ritmo === null ? '' : csvNum(r.ritmo), r.proyeccion === null ? '' : csvNum(r.proyeccion),
       r.pctProy === null ? '' : csvPct(r.pctProy * 100), r.tasaProy === null ? '' : csvPct(r.tasaProy * 100),
       r.comisionProy === null ? '' : csvNum(r.comisionProy),
-      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia),
+      csvField(r.canje + '/' + req.planCanje), csvField(r.rep + '/' + req.reparacion), csvField(r.gar + '/' + req.garantia), csvField(r.av + '/' + req.antivirus),
       r.objetivo > 0 ? (r.reqOk ? 'Si' : 'No') : ''].join(';'));
   }
   return lines.join('\r\n');
@@ -1559,7 +1573,7 @@ document.getElementById('btnManualHistorico').addEventListener('click', function
 document.getElementById('btnArchivarActual').addEventListener('click', archivarActualManual);
 
 function bindRequisitosConfig() {
-  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia' };
+  const ids = { reqPlanCanje: 'planCanje', reqReparacion: 'reparacion', reqGarantia: 'garantia', reqAntivirus: 'antivirus' };
   for (const id in ids) {
     const el = document.getElementById(id);
     if (!el) continue;
