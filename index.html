@@ -253,6 +253,7 @@
   <nav class="tabs">
     <button class="tab active" data-tab="comisiones">💰 Comisiones</button>
     <button class="tab" data-tab="config">⚙️ Configuración</button>
+    <button class="tab" data-tab="comparador">🔒 Comparador</button>
   </nav>
 
   <div class="wrap">
@@ -351,6 +352,21 @@
         </div>
         <p class="small">El <b>plan canje</b> se marca a mano con la tilde en la tabla de objetivos (al vender un canje). La <b>reparación</b>, la <b>garantía extendida</b> y el <b>antivirus</b> se cuentan solos desde el informe de ventas (el antivirus se reconoce por el nombre del artículo, por ejemplo "Norton Antivirus").</p>
       </section>
+    </div>
+
+    <div id="tabComparador" class="tab-panel">
+      <section class="card" id="comparadorLock">
+        <h2>🔒 Comparador de ventas</h2>
+        <p class="small">Escribí la contraseña para entrar al comparador.</p>
+        <div class="botones" style="align-items:center">
+          <input type="password" id="comparadorClave" inputmode="numeric" placeholder="Contraseña" style="padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem;width:200px">
+          <button id="btnComparadorEntrar">Entrar</button>
+        </div>
+        <p id="comparadorError" class="small hidden" style="color:#b02a37;margin-top:8px">Contraseña incorrecta.</p>
+      </section>
+      <div id="comparadorVista" class="hidden">
+        <iframe id="comparadorFrame" src="" title="Comparador de ventas" style="width:100%;height:80vh;border:1px solid #e2e8f0;border-radius:12px;background:#fff"></iframe>
+      </div>
     </div>
   </div>
 
@@ -1615,9 +1631,41 @@ function bindTabs() {
     tabs.forEach(x => x.classList.remove('active'));
     panels.forEach(x => x.classList.remove('active'));
     b.classList.add('active');
-    const p = document.getElementById('tab' + (b.dataset.tab === 'comisiones' ? 'Comisiones' : 'Config'));
+    if (b.dataset.tab === 'comparador') resetComparador();
+    const p = document.getElementById('tab' + (b.dataset.tab.charAt(0).toUpperCase() + b.dataset.tab.slice(1)));
     if (p) p.classList.add('active');
   }));
+}
+
+// ---- Comparador de ventas (con contraseña) ----
+function resetComparador() {
+  const frame = document.getElementById('comparadorFrame');
+  if (frame) frame.src = '';
+  const lock = document.getElementById('comparadorLock');
+  const vista = document.getElementById('comparadorVista');
+  const clave = document.getElementById('comparadorClave');
+  const err = document.getElementById('comparadorError');
+  if (lock) lock.classList.remove('hidden');
+  if (vista) vista.classList.add('hidden');
+  if (err) err.classList.add('hidden');
+  if (clave) clave.value = '';
+}
+function bindComparador() {
+  const entrar = document.getElementById('btnComparadorEntrar');
+  const clave = document.getElementById('comparadorClave');
+  if (!entrar || !clave) return;
+  function intentar() {
+    if (clave.value === '210225') {
+      document.getElementById('comparadorLock').classList.add('hidden');
+      document.getElementById('comparadorVista').classList.remove('hidden');
+      document.getElementById('comparadorFrame').src = 'comparador.html';
+      document.getElementById('comparadorError').classList.add('hidden');
+    } else {
+      document.getElementById('comparadorError').classList.remove('hidden');
+    }
+  }
+  entrar.addEventListener('click', intentar);
+  clave.addEventListener('keydown', function (e) { if (e.key === 'Enter') intentar(); });
 }
 
 // ---- Inicio ----
@@ -1625,6 +1673,7 @@ function bindTabs() {
   loadState();
   updateVersionTag();
   bindTabs();
+  bindComparador();
   bindRequisitosConfig();
   if (MODO_COMPARTIDO) {
     SOLO_LECTURA = false;
