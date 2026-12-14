@@ -1,18 +1,24 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Comparador de ventas</title>
 <meta name="claude:search" content="Tablero interactivo para comparar las ventas del local de celulares entre cualquier mes, grupo de meses o año: totales, facturas, ticket, vendedores, horarios y proyección de diciembre 2026. Parecido a un dashboard comercial.">
 <style>
-:root{--bg:#f6f7f9;--fg:#1b1f24;--mu:#6a7280;--cd:#fff;--bd:#e1e4e8;--a:#e8590c;--c:#3b6fd4;--ok:#1f9d55;--no:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e8eaed;--mu:#97a0ad;--cd:#1e2228;--bd:#2d333b;--a:#ff8a3d;--c:#6e9bff;--ok:#3ecf7a;--no:#ff6b6b;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14171b;--fg:#e8eaed;--mu:#97a0ad;--cd:#1e2228;--bd:#2d333b;--a:#ff8a3d;--c:#6e9bff;--ok:#3ecf7a;--no:#ff6b6b;color-scheme:dark}
+:root{--bg:#f7f9fc;--fg:#212529;--mu:#55708a;--cd:#ffffff;--bd:#e2e8f0;--a:#ff5a00;--c:#1f4e79;--ok:#1e7e34;--no:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
-body{margin:0 auto;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:900px;padding:12px}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:15px/1.4 "Segoe UI",system-ui,Arial,sans-serif;max-width:1060px;padding:0 16px 40px}
+header{background:linear-gradient(135deg,#ff5a00,#e04e00);color:#fff;padding:20px 24px;text-align:center;margin:0 -16px 16px}
+header h1{margin:0 0 6px;font-size:1.5rem;font-weight:600;color:#fff}
+header p{margin:0;font-size:.85rem;opacity:.92;line-height:1.5;color:#fff}
 h1{font-size:1.25rem;margin:4px 0}h2{font-size:1rem;margin:0 0 8px}.mu{color:var(--mu);font-size:.82rem}
-.cd{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:18px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .ct{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ct label{font-size:.82rem;color:var(--mu);display:flex;gap:6px;align-items:center}
-select,input,button{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}input[type=range]{padding:0;width:140px}input[type=number]{width:76px}
-summary{cursor:pointer;font-weight:600;font-size:1rem}details[open]>summary{margin-bottom:6px}
+select,input,button{background:#fff;color:var(--fg);border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit}input[type=range]{padding:0;width:140px}input[type=number]{width:76px}
+select:focus,input:focus{outline:2px solid #ffd6c2;border-color:#ff5a00}
+button{background:#ff5a00;color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+button:hover{background:#e04e00}
+summary{cursor:pointer;font-weight:600;font-size:1rem;color:#1f4e79;padding:2px 0}details[open]>summary{margin-bottom:8px}
 .o{color:var(--a)}.b{color:var(--c)}.up{color:var(--ok)}.dn{color:var(--no)}
-.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.86rem}th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.86rem}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{background:var(--c);color:#fff;font-weight:600}
+th.o{background:var(--a);color:#fff}
+th.b{color:#fff}
 svg{width:100%;height:auto;display:block}.lg span{margin-right:12px;font-size:.82rem}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
 </style></head><body>
 <div id="lock" style="position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px">
@@ -27,7 +33,7 @@ svg{width:100%;height:auto;display:block}.lg span{margin-right:12px;font-size:.8
 <script>
 (function(){var lk=document.getElementById('lock');if(window.self!==window.top){lk.remove();return;}function entrar(){if(document.getElementById('clave').value==='210225'){lk.remove();}else{document.getElementById('err').style.display='block';}}document.getElementById('btnEntrar').addEventListener('click',entrar);document.getElementById('clave').addEventListener('keydown',function(e){if(e.key==='Enter')entrar();});})();
 </script>
-<h1>Comparador de ventas</h1><div class="mu">Montos con IVA, netos de devoluciones. Datos del 14/10/2025 al 10/12/2026. * = mes parcial.</div>
+<header><h1>Comparador de ventas</h1><p>Montos con IVA, netos de devoluciones. Datos del 14/10/2025 al 10/12/2026. * = mes parcial.</p></header>
 <div class="cd"><div class="ct"><label><b class="o">Período</b><select id="pa"><option value="u1">Último mes</option><option value="u3">Últimos 3 meses</option><option value="u6">Últimos 6 meses</option><option value="u12">Último año</option><option value="cu">Rango personalizado</option></select></label>
 <span class="ct" id="ca" style="display:none"><select id="af"></select> hasta <select id="at"></select></span></div>
 <div class="ct" style="margin-top:8px"><label><b class="b">Comparar con</b><select id="pb"><option value="ya">Mismo período del año anterior</option><option value="pe">Período anterior equivalente</option><option value="cu">Rango personalizado</option></select></label>
