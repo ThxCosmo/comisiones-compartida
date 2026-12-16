@@ -266,6 +266,21 @@
   #cmp svg{width:100%;height:auto;display:block}
   #cmp .lg span{margin-right:12px;font-size:.82rem}
   #cmp .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+  #cmp th.sortable{cursor:pointer;user-select:none}
+  #cmp th.sortable:hover{background:var(--a)}
+  #cmp th .arrow{opacity:.6;font-size:.72rem;font-weight:400}
+  #cmp tr.row-ok td{background:#e6f4ea}
+  #cmp tr.row-warn td{background:#fff4d6}
+  #cmp tr.row-no td{background:#fdecea}
+  #cmp tr.row-gris td{background:#f1f3f5;color:#777}
+  #cmp tr.row-total td{font-weight:600;background:#eef1f4;border-top:2px solid #1f4e79}
+  #cmp .bar{display:flex;align-items:center;gap:8px;margin:6px 0}
+  #cmp .bar .bn{width:150px;text-align:right;font-size:.82rem;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cmp .bar .bt{flex:1;background:#eef2f6;border-radius:6px;height:16px;overflow:hidden}
+  #cmp .bar .bf{height:100%;border-radius:6px;background:linear-gradient(90deg,#ff5a00,#ff8c4a)}
+  #cmp .bar .bf.obj{background:linear-gradient(90deg,#1f4e79,#3a6ea5)}
+  #cmp .bar .bv{width:150px;text-align:right;font-size:.82rem;white-space:nowrap;flex:none}
+  #cmp .bars-title{font-size:.82rem;color:var(--mu);margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -417,7 +432,12 @@
 <header><h1>Estadísticas</h1><p id="statsFuente">Cargá un informe para ver las estadísticas.</p></header>
 <div class="cd" id="statsResumen"></div>
 <details class="cd" open><summary>Ranking por vendedor</summary><div class="sc"><div id="statsRanking"></div></div></details>
-<details class="cd"><summary>Mes a mes</summary><div class="sc"><div id="statsMeses"></div></div></details>
+<details class="cd"><summary>Mes a mes por vendedor</summary><div class="sc"><div id="statsMeses"></div></div></details>
+<details class="cd"><summary>Ventas por día de la semana</summary><div id="statsSemana"></div></details>
+<details class="cd"><summary>Por grupo de artículo</summary><div class="sc"><div id="statsGrupo"></div></div></details>
+<details class="cd"><summary>Artículos más vendidos</summary><div class="sc"><div id="statsArticulos"></div></div></details>
+<details class="cd"><summary>Ventas por horario</summary><div id="statsHora"></div></details>
+<div class="cd hidden" id="statsDescarga"><button id="btnEstadisticasCSV">⬇️ Descargar estadísticas (CSV)</button></div>
 </div>
       </div>
     </div>
@@ -433,8 +453,8 @@
 'use strict';
 
 // ---- Versión (se actualiza al etiquetar "estable") ----
-const VERSION = '1.7.0-compartida';
-const ESTADO = 'estable'; // 'prueba' | 'estable'
+const VERSION = '1.8.0-compartida';
+const ESTADO = 'prueba'; // 'prueba' | 'estable'
 const MODO_COMPARTIDO = true;   // versión publicada (GitHub Pages): arranca con los datos del local, pero se puede cargar un informe propio
 const DATOS_JSON = 'datos.json';
 const DATOS_FECHA_LS = 'compartido_comisiones_fecha';
@@ -499,6 +519,20 @@ function parseFecha(v) {
   return null;
 }
 
+function parseHora(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') {
+    // puede ser una fracción de día de Excel (0 a 1) o una hora entera
+    let h = (v >= 0 && v < 1) ? v * 24 : v;
+    h = Math.floor(h);
+    return (h >= 0 && h <= 23) ? h : null;
+  }
+  const s = String(v).trim();
+  const m = s.match(/^(\d{1,2})(?::(\d{2}))?/);
+  if (m) { const h = parseInt(m[1], 10); return (h >= 0 && h <= 23) ? h : null; }
+  return null;
+}
+
 function fmtMoney(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
   const neg = v < 0;
@@ -519,6 +553,8 @@ const FORMATO_LABEL = {
   viejo: 'Ventas por Vendedor (viejo)',
   desconocido: 'Formato no identificado'
 };
+const GRUPOS_TOPE = 30;    // cuántos grupos de artículo guardamos (los más vendidos)
+const ARTICULOS_TOPE = 30; // cuántos artículos guardamos (los más vendidos)
 
 function colIndex(headers, target) {
   const t = normalize(target);
@@ -595,9 +631,12 @@ function parseReport(aoa) {
   const iTipo = colIndex(headers, 'Articulo Tipo');
   const iArticulo = colIndex(headers, 'Articulo');
   const iGarantia = colIndex(headers, 'Garantia Asociada');
+  const iHora = colIndex(headers, 'Hora');
   if (iVendedor < 0 || iTotal < 0) throw new Error('Faltan las columnas "Vendedor" o "Total" en el reporte (verificá que sea un informe de ventas).');
 
   const agg = {};
+  const porDia = {}, porGrupo = {}, porArticulo = {}, porHora = {};
+  let conHora = false;
   let fechaMax = null;
   let mesMin = null, mesMax = null;
   let cont = 0, negativos = 0, anulados = 0;
@@ -628,6 +667,25 @@ function parseReport(aoa) {
     if (esReparacion(grupo, tipo)) agg[vendedor].reparaciones += cantidad;
     if (esGarantia(garAsoc, articulo)) agg[vendedor].garantias += cantidad;
     if (esAntivirus(grupo, tipo, articulo)) agg[vendedor].antivirus += cantidad;
+    if (fecha) {
+      const dk = fecha.getFullYear() + '-' + pad2(fecha.getMonth() + 1) + '-' + pad2(fecha.getDate());
+      if (!porDia[dk]) porDia[dk] = { t: 0, o: 0 };
+      porDia[dk].t += total; porDia[dk].o += 1;
+    }
+    if (grupo) {
+      const g = grupo.trim();
+      if (!porGrupo[g]) porGrupo[g] = { t: 0, o: 0, c: 0 };
+      porGrupo[g].t += total; porGrupo[g].o += 1; porGrupo[g].c += cantidad;
+    }
+    if (articulo) {
+      const a = articulo.trim();
+      if (!porArticulo[a]) porArticulo[a] = { t: 0, o: 0, c: 0 };
+      porArticulo[a].t += total; porArticulo[a].o += 1; porArticulo[a].c += cantidad;
+    }
+    if (iHora >= 0) {
+      const h = parseHora(row[iHora]);
+      if (h !== null) { conHora = true; const k = String(h); if (!porHora[k]) porHora[k] = { t: 0, o: 0 }; porHora[k].t += total; porHora[k].o += 1; }
+    }
     if (total < 0) negativos++;
     cont++;
   }
@@ -641,7 +699,22 @@ function parseReport(aoa) {
   const vendedores = Object.keys(agg).sort();
   const formato = detectarFormatoReporte(aoa, headers);
   const periodo = fechaMax ? periodKey(fechaMax) : (periodoDesdeTitulo(aoa) || periodKey(new Date()));
-  return { agg, vendedores, fechaMax, periodo, formato, detalle: { filas: cont, negativos, anulados, mesMin, mesMax } };
+  // Resúmenes para las estadísticas de producto / día / horario. Se guarda solo
+  // lo más vendido para que el navegador y el Panel queden livianos.
+  const topLista = function (map) {
+    return Object.keys(map).map(function (k) {
+      const o = map[k];
+      return { n: k, t: Math.round(o.t * 100) / 100, o: o.o, c: Math.round(o.c || 0) };
+    }).sort(function (a, b) { return b.t - a.t; });
+  };
+  const desglose = {
+    porDia: porDia,
+    porGrupo: topLista(porGrupo).slice(0, GRUPOS_TOPE),
+    porArticulo: topLista(porArticulo).slice(0, ARTICULOS_TOPE),
+    porHora: porHora,
+    conHora: conHora
+  };
+  return { agg, vendedores, fechaMax, periodo, formato, detalle: { filas: cont, negativos, anulados, mesMin, mesMax }, desglose };
 }
 
 // ---- Días hábiles (lunes a sábado; domingo no se trabaja) ----
@@ -777,6 +850,7 @@ function archivarReporteActual() {
     vendedores: state.reporte.vendedores,
     formato: state.reporte.formato,
     detalle: state.reporte.detalle,
+    desglose: state.reporte.desglose,
     manual: false
   };
 }
@@ -1663,7 +1737,8 @@ function procesarArchivo(file) {
         agg: parsed.agg,
         vendedores: parsed.vendedores,
         formato: parsed.formato,
-        detalle: parsed.detalle
+        detalle: parsed.detalle,
+        desglose: parsed.desglose
       };
       saveState();
       render();
@@ -1680,18 +1755,23 @@ function procesarArchivo(file) {
   reader.readAsArrayBuffer(file);
 }
 
-// ---- Versión ----
 // ---- Estadísticas (datos reales del informe) ----
+let estadisticasSort = { col: 'comision', dir: -1 };
+
 function renderEstadisticas() {
   const fuente = document.getElementById('statsFuente');
   const resumen = document.getElementById('statsResumen');
   const ranking = document.getElementById('statsRanking');
   const meses = document.getElementById('statsMeses');
+  const semana = document.getElementById('statsSemana');
+  const grupo = document.getElementById('statsGrupo');
+  const articulos = document.getElementById('statsArticulos');
+  const hora = document.getElementById('statsHora');
+  const descarga = document.getElementById('statsDescarga');
   if (!state.reporte) {
     if (fuente) fuente.textContent = 'Todavía no hay ningún informe cargado. Cargalo en ⚙️ Configuración para ver las estadísticas.';
-    if (resumen) resumen.innerHTML = '';
-    if (ranking) ranking.innerHTML = '';
-    if (meses) meses.innerHTML = '';
+    [resumen, ranking, meses, semana, grupo, articulos, hora].forEach(el => { if (el) el.innerHTML = ''; });
+    if (descarga) descarga.classList.add('hidden');
     return;
   }
   const rep = state.reporte;
@@ -1703,51 +1783,247 @@ function renderEstadisticas() {
     fuente.textContent = t;
   }
   const agg = rep.agg || {};
+  const eff = objetivosEfectivos();
+  const resumenRows = calcularResumen(agg, eff);
+  if (resumen) resumen.innerHTML = htmlResumenEstadisticas(agg, resumenRows);
+  if (ranking) renderRankingEstadisticas(agg, eff);
+  if (meses) meses.innerHTML = htmlMesesPorVendedor();
+  if (semana) semana.innerHTML = htmlVentasPorSemana(rep);
+  if (grupo) grupo.innerHTML = htmlDesgloseLista(rep, 'porGrupo', 'grupo');
+  if (articulos) articulos.innerHTML = htmlDesgloseLista(rep, 'porArticulo', 'artículo');
+  if (hora) hora.innerHTML = htmlVentasPorHora(rep);
+  if (descarga) descarga.classList.remove('hidden');
+}
+
+function metrica(lab, val) {
+  return '<div class="metrica"><div class="lab">' + lab + '</div><div class="val">' + val + '</div></div>';
+}
+function htmlResumenEstadisticas(agg, rows) {
   const keys = Object.keys(agg);
   const totalVentas = keys.reduce((s, v) => s + agg[v].total, 0);
   const totalOps = keys.reduce((s, v) => s + (agg[v].ops || 0), 0);
   const totalRep = keys.reduce((s, v) => s + (agg[v].reparaciones || 0), 0);
   const totalGar = keys.reduce((s, v) => s + (agg[v].garantias || 0), 0);
   const totalAv = keys.reduce((s, v) => s + (agg[v].antivirus || 0), 0);
-  const eff = objetivosEfectivos();
-  const totalComision = calcularResumen(agg, eff).reduce((s, r) => s + r.comision, 0);
-  if (resumen) resumen.innerHTML =
-    '<div class="metricas">' +
-      '<div class="metrica"><div class="lab">Ventas totales</div><div class="val">' + fmtMoney(totalVentas) + '</div></div>' +
-      '<div class="metrica"><div class="lab">Operaciones</div><div class="val">' + totalOps + '</div></div>' +
-      '<div class="metrica"><div class="lab">Ticket promedio</div><div class="val">' + (totalOps > 0 ? fmtMoney(totalVentas / totalOps) : '—') + '</div></div>' +
-      '<div class="metrica"><div class="lab">Reparaciones / Garantías / Antivirus</div><div class="val">' + totalRep + ' / ' + totalGar + ' / ' + totalAv + '</div></div>' +
-      '<div class="metrica"><div class="lab">Comisiones a pagar</div><div class="val">' + fmtMoney(totalComision) + '</div></div>' +
-    '</div>';
-  const vendors = keys.map(v => ({ v: v, total: agg[v].total, ops: agg[v].ops || 0 })).sort((a, b) => b.total - a.total);
-  let rh = '<table><thead><tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">% del total</th><th class="num">Operaciones</th><th class="num">Ticket</th><th class="num">Objetivo</th><th class="num">% Cumplido</th></tr></thead><tbody>';
-  for (const r of vendors) {
-    const pct = totalVentas > 0 ? (r.total / totalVentas) * 100 : 0;
-    const obj = eff[r.v] || 0;
-    const cumpl = obj > 0 ? (r.total / obj) * 100 : null;
-    rh += '<tr><td>' + esc(r.v) + '</td><td class="num">' + fmtMoney(r.total) + '</td><td class="num">' + pct.toFixed(1).replace('.', ',') + '%</td><td class="num">' + r.ops + '</td><td class="num">' + (r.ops > 0 ? fmtMoney(r.total / r.ops) : '—') + '</td><td class="num">' + (obj > 0 ? fmtMoney(obj) : '—') + '</td><td class="num">' + (cumpl === null ? '—' : cumpl.toFixed(1).replace('.', ',') + '%') + '</td></tr>';
+  const totalComision = rows.reduce((s, r) => s + r.comision, 0);
+  const conObj = rows.filter(r => r.objetivo > 0);
+  const cumplen100 = conObj.filter(r => r.cumpl !== null && r.cumpl >= UMBRAL_100 && r.reqOk).length;
+  const cumplen80 = conObj.filter(r => r.cumpl !== null && r.cumpl >= UMBRAL_80 && r.reqOk).length;
+  const mejor = rows.slice().sort((a, b) => b.ventas - a.ventas)[0];
+  const promedioLocal = keys.length ? totalVentas / keys.length : 0;
+  const objGrupal = conObj.reduce((s, r) => s + r.objetivo, 0);
+  const pctGrupal = objGrupal > 0 ? (totalVentas / objGrupal) * 100 : null;
+  let h = '<div class="metricas">';
+  h += metrica('Ventas totales', fmtMoney(totalVentas));
+  h += metrica('Operaciones', totalOps);
+  h += metrica('Ticket promedio', totalOps > 0 ? fmtMoney(totalVentas / totalOps) : '—');
+  h += metrica('Comisiones a pagar', fmtMoney(totalComision));
+  h += metrica('Reparaciones', totalRep);
+  h += metrica('Garantías', totalGar);
+  h += metrica('Antivirus', totalAv);
+  h += metrica('Mejor vendedor', mejor ? esc(mejor.vendedor) + '<div class="mu">' + fmtMoney(mejor.ventas) + '</div>' : '—');
+  h += metrica('Promedio por vendedor', fmtMoney(promedioLocal));
+  h += metrica('Cumplen objetivo', cumplen100 + ' al 100% · ' + cumplen80 + ' al 80%');
+  h += metrica('% del objetivo del local', pctGrupal === null ? '—' : fmtPct(pctGrupal));
+  h += '</div>';
+  h += htmlBarrasPorVendedor(agg, rows);
+  return h;
+}
+
+function htmlBarrasPorVendedor(agg, rows) {
+  const objMap = {};
+  rows.forEach(r => { objMap[r.vendedor] = r.objetivo; });
+  const vendors = Object.keys(agg).map(v => ({ v: v, total: agg[v].total, obj: objMap[v] || 0 }))
+    .sort((a, b) => b.total - a.total);
+  const max = vendors.reduce((m, x) => Math.max(m, x.total, x.obj), 1);
+  let h = '<div class="bars-title">Ventas por vendedor (naranja) contra su objetivo (azul)</div>';
+  for (const x of vendors) {
+    const wv = Math.round((x.total / max) * 100);
+    const wo = Math.round((x.obj / max) * 100);
+    h += '<div class="bar"><div class="bn" title="' + esc(x.v) + '">' + esc(x.v) + '</div>' +
+      '<div class="bt"><div class="bf" style="width:' + wv + '%"></div></div>' +
+      '<div class="bt"><div class="bf obj" style="width:' + wo + '%"></div></div>' +
+      '<div class="bv">' + fmtMoney(x.total) + ' · obj ' + fmtMoney(x.obj) + '</div></div>';
   }
-  rh += '</tbody></table>';
-  if (ranking) ranking.innerHTML = rh;
+  return h;
+}
+function renderRankingEstadisticas(agg, eff) {
+  const el = document.getElementById('statsRanking');
+  if (!el) return;
+  const resumen = calcularResumen(agg, eff);
+  const totalVentas = Object.keys(agg).reduce((s, v) => s + agg[v].total, 0);
+  const totalOps = Object.keys(agg).reduce((s, v) => s + (agg[v].ops || 0), 0);
+  const totalComision = resumen.reduce((s, r) => s + r.comision, 0);
+  const filas = resumen.map(r => ({
+    v: r.vendedor,
+    ventas: r.ventas,
+    pct: totalVentas > 0 ? (r.ventas / totalVentas) * 100 : 0,
+    ops: r.ops,
+    ticket: r.ops > 0 ? r.ventas / r.ops : null,
+    obj: r.objetivo,
+    cumpl: r.cumpl === null ? null : r.cumpl * 100,
+    tasa: r.tasa,
+    comision: r.comision,
+    estado: r.estado
+  }));
+  const col = estadisticasSort.col, dir = estadisticasSort.dir;
+  filas.sort((a, b) => {
+    if (col === 'v') { const x = a.v.toLowerCase(), y = b.v.toLowerCase(); return dir * (x < y ? -1 : x > y ? 1 : 0); }
+    let x = a[col], y = b[col];
+    if (x === null || x === undefined) x = -Infinity;
+    if (y === null || y === undefined) y = -Infinity;
+    return dir * (x - y);
+  });
+  const mkTh = function (c, label, num) {
+    const arrow = estadisticasSort.col === c ? (estadisticasSort.dir === 1 ? ' ▲' : ' ▼') : '';
+    return '<th class="sortable' + (num ? ' num' : '') + '" data-col="' + c + '">' + label + '<span class="arrow">' + arrow + '</span></th>';
+  };
+  const th = mkTh('v', 'Vendedor', false) + mkTh('ventas', 'Ventas', true) + mkTh('pct', '% total', true) +
+    mkTh('ops', 'Operaciones', true) + mkTh('ticket', 'Ticket', true) + mkTh('obj', 'Objetivo', true) +
+    mkTh('cumpl', '% cumplido', true) + mkTh('tasa', 'Tasa', true) + mkTh('comision', 'Comisión', true);
+  let h = '<table><thead><tr>' + th + '</tr></thead><tbody>';
+  for (const r of filas) {
+    const cls = r.estado === 'verde' ? 'row-ok' : r.estado === 'amarillo' ? 'row-warn' : r.estado === 'gris' ? 'row-gris' : 'row-no';
+    h += '<tr class="' + cls + '"><td>' + esc(r.v) + '</td>' +
+      '<td class="num">' + fmtMoney(r.ventas) + '</td>' +
+      '<td class="num">' + r.pct.toFixed(1).replace('.', ',') + '%</td>' +
+      '<td class="num">' + r.ops + '</td>' +
+      '<td class="num">' + (r.ticket === null ? '—' : fmtMoney(r.ticket)) + '</td>' +
+      '<td class="num">' + (r.obj > 0 ? fmtMoney(r.obj) : '—') + '</td>' +
+      '<td class="num">' + (r.cumpl === null ? '—' : r.cumpl.toFixed(1).replace('.', ',') + '%') + '</td>' +
+      '<td class="num">' + fmtRate(r.tasa) + '</td>' +
+      '<td class="num">' + fmtMoney(r.comision) + '</td></tr>';
+  }
+  h += '<tr class="row-total"><td>Total</td><td class="num">' + fmtMoney(totalVentas) + '</td><td class="num">100,0%</td><td class="num">' + totalOps + '</td><td class="num">' + (totalOps > 0 ? fmtMoney(totalVentas / totalOps) : '—') + '</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">' + fmtMoney(totalComision) + '</td></tr>';
+  h += '</tbody></table>';
+  el.innerHTML = h;
+  Array.prototype.forEach.call(el.querySelectorAll('th.sortable'), function (th) {
+    th.addEventListener('click', function () {
+      const c = th.getAttribute('data-col');
+      if (estadisticasSort.col === c) estadisticasSort.dir = -estadisticasSort.dir;
+      else { estadisticasSort.col = c; estadisticasSort.dir = (c === 'v' ? 1 : -1); }
+      renderRankingEstadisticas(agg, eff);
+    });
+  });
+}
+function htmlMesesPorVendedor() {
   const periodos = Object.keys(state.historico || {}).filter(p => /^\d{4}-\d{2}$/.test(p)).sort();
-  let mh = '';
-  if (periodos.length) {
-    mh = '<table><thead><tr><th>Mes</th><th class="num">Ventas totales</th><th class="num">Variación vs anterior</th></tr></thead><tbody>';
-    let prevTotal = null;
-    for (const p of periodos) {
-      const ha = state.historico[p];
-      const tot = (ha && ha.agg) ? Object.keys(ha.agg).reduce((s, v) => s + ha.agg[v].total, 0) : 0;
-      const varVal = (prevTotal !== null && prevTotal > 0) ? (tot - prevTotal) / prevTotal : null;
-      mh += '<tr><td>' + esc(p) + ((ha && ha.manual) ? ' (manual)' : '') + '</td><td class="num">' + fmtMoney(tot) + '</td><td class="num ' + claseVariacion(varVal) + '">' + fmtVariacion(varVal) + '</td></tr>';
-      prevTotal = tot;
-    }
-    const varAct = (prevTotal !== null && prevTotal > 0) ? (totalVentas - prevTotal) / prevTotal : null;
-    mh += '<tr class="totales"><td>' + esc(rep.periodo) + ' (actual)</td><td class="num">' + fmtMoney(totalVentas) + '</td><td class="num ' + claseVariacion(varAct) + '">' + fmtVariacion(varAct) + '</td></tr>';
-    mh += '</tbody></table>';
-  } else {
-    mh = '<p class="small">Todavía no hay meses anteriores archivados. Se irán sumando solos al cargar informes de meses nuevos.</p>';
+  const actualPeriodo = state.reporte.periodo;
+  const cols = periodos.concat(actualPeriodo);
+  const vendedores = [];
+  const visto = {};
+  const addV = lista => (lista || []).forEach(v => { const k = normalize(v); if (!visto[k]) { visto[k] = 1; vendedores.push(v); } });
+  periodos.forEach(p => { const ha = state.historico[p]; if (ha) addV(ha.vendedores); });
+  addV(state.reporte.vendedores);
+  vendedores.sort();
+  const val = (p, v) => {
+    if (p === actualPeriodo) return state.reporte.agg[v] ? state.reporte.agg[v].total : null;
+    const ha = state.historico[p];
+    return (ha && ha.agg && ha.agg[v]) ? ha.agg[v].total : null;
+  };
+  if (!cols.length) return '<p class="small">Todavía no hay datos para mostrar.</p>';
+  let h = '<table><thead><tr><th>Vendedor</th>';
+  for (const p of cols) {
+    let lab = p;
+    if (p === actualPeriodo) lab += ' (actual)';
+    h += '<th class="num">' + esc(lab) + '</th>';
   }
-  if (meses) meses.innerHTML = mh;
+  h += '<th class="num">Variación</th></tr></thead><tbody>';
+  for (const v of vendedores) {
+    h += '<tr><td>' + esc(v) + '</td>';
+    const seq = [];
+    for (const p of cols) {
+      const x = val(p, v);
+      h += '<td class="num">' + (x === null ? '—' : fmtMoney(x)) + '</td>';
+      seq.push(x);
+    }
+    let prev = null, cur = null;
+    for (let i = 0; i < seq.length; i++) { if (seq[i] !== null) { prev = cur; cur = seq[i]; } }
+    const varVal = (prev !== null && prev > 0) ? (cur - prev) / prev : null;
+    h += '<td class="num ' + claseVariacion(varVal) + '">' + fmtVariacion(varVal) + '</td></tr>';
+  }
+  h += '<tr class="row-total"><td>Total</td>';
+  for (const p of cols) {
+    const tot = vendedores.reduce((s, v) => { const x = val(p, v); return s + (x === null ? 0 : x); }, 0);
+    h += '<td class="num">' + fmtMoney(tot) + '</td>';
+  }
+  h += '<td></td></tr></tbody></table>';
+  return h;
+}
+
+function avisoDesglose() {
+  return '<p class="small">Estos datos no están en este informe. Volvé a cargar el Excel en ⚙️ Configuración para verlos.</p>';
+}
+
+function htmlVentasPorSemana(rep) {
+  const des = rep.desglose;
+  if (!des || !des.porDia || !Object.keys(des.porDia).length) return avisoDesglose();
+  const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const acc = Array(7).fill(null).map(() => ({ total: 0, ops: 0 }));
+  let tot = 0;
+  for (const dk in des.porDia) {
+    const m = dk.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) continue;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    acc[d.getDay()].total += des.porDia[dk].t;
+    acc[d.getDay()].ops += des.porDia[dk].o;
+    tot += des.porDia[dk].t;
+  }
+  const max = acc.reduce((m, a) => Math.max(m, a.total), 0);
+  let h = '<div class="bars-title">Ventas totales por día de la semana</div>';
+  for (let w = 0; w < 7; w++) {
+    const a = acc[w];
+    const pct = tot > 0 ? (a.total / tot) * 100 : 0;
+    const wpct = max > 0 ? Math.round((a.total / max) * 100) : 0;
+    h += '<div class="bar"><div class="bn">' + dias[w] + '</div><div class="bt"><div class="bf" style="width:' + wpct + '%"></div></div><div class="bv">' + fmtMoney(a.total) + ' · ' + pct.toFixed(1).replace('.', ',') + '%</div></div>';
+  }
+  return h;
+}
+
+function htmlDesgloseLista(rep, campo, etiqueta) {
+  const des = rep.desglose;
+  const lista = des && des[campo];
+  if (!lista || !lista.length) return avisoDesglose();
+  const totalVentas = Object.keys(rep.agg || {}).reduce((s, v) => s + rep.agg[v].total, 0);
+  let h = '<table><thead><tr><th>' + esc(etiqueta) + '</th><th class="num">Monto</th><th class="num">% del total</th><th class="num">Cantidad</th><th class="num">Operaciones</th></tr></thead><tbody>';
+  for (const x of lista) {
+    const pct = totalVentas > 0 ? (x.t / totalVentas) * 100 : 0;
+    h += '<tr><td>' + esc(x.n) + '</td><td class="num">' + fmtMoney(x.t) + '</td><td class="num">' + pct.toFixed(1).replace('.', ',') + '%</td><td class="num">' + x.c + '</td><td class="num">' + x.o + '</td></tr>';
+  }
+  h += '</tbody></table>';
+  h += '<p class="small">Se muestran los ' + lista.length + ' más vendidos. El % es sobre las ventas totales del informe.</p>';
+  return h;
+}
+
+function htmlVentasPorHora(rep) {
+  const des = rep.desglose;
+  if (!des || !des.conHora || !des.porHora || !Object.keys(des.porHora).length) {
+    return '<p class="small">El informe no trae la hora de las ventas, así que no se puede mostrar este dato.</p>';
+  }
+  const horas = Object.keys(des.porHora).map(Number).sort((a, b) => a - b);
+  const max = horas.reduce((m, h) => Math.max(m, des.porHora[h].t), 0);
+  let h = '<div class="bars-title">Ventas por hora del día</div>';
+  for (const ho of horas) {
+    const x = des.porHora[ho];
+    const wpct = max > 0 ? Math.round((x.t / max) * 100) : 0;
+    h += '<div class="bar"><div class="bn">' + String(ho).padStart(2, '0') + ':00</div><div class="bt"><div class="bf" style="width:' + wpct + '%"></div></div><div class="bv">' + fmtMoney(x.t) + ' · ' + x.o + ' op.</div></div>';
+  }
+  return h;
+}
+
+function estadisticasCSV() {
+  const agg = state.reporte.agg || {};
+  const eff = objetivosEfectivos();
+  const resumen = calcularResumen(agg, eff);
+  const totalVentas = Object.keys(agg).reduce((s, v) => s + agg[v].total, 0);
+  const totalOps = Object.keys(agg).reduce((s, v) => s + (agg[v].ops || 0), 0);
+  const lines = ['Vendedor;Ventas;% total;Operaciones;Ticket;Objetivo;% cumplido;Tasa;Comision;Estado'];
+  for (const r of resumen) {
+    const pct = totalVentas > 0 ? (r.ventas / totalVentas) * 100 : 0;
+    lines.push([csvField(r.vendedor), csvNum(r.ventas), csvPct(pct), r.ops, r.ops > 0 ? csvNum(r.ventas / r.ops) : '', r.objetivo > 0 ? csvNum(r.objetivo) : '', r.cumpl === null ? '' : csvPct(r.cumpl * 100), csvPct(r.tasa * 100), csvNum(r.comision), r.estado].join(';'));
+  }
+  lines.push(['TOTAL', csvNum(totalVentas), '100', totalOps, totalOps > 0 ? csvNum(totalVentas / totalOps) : '', '', '', '', csvNum(resumen.reduce((s, r) => s + r.comision, 0)), ''].join(';'));
+  return lines.join('\r\n');
 }
 
 function updateVersionTag() {
@@ -1772,6 +2048,10 @@ fileInput.addEventListener('change', function (e) {
 
 document.getElementById('btnCSV').addEventListener('click', () => descargar('comisiones_' + state.reporte.periodo + '.csv', resumenCSV(), 'text/csv;charset=utf-8;'));
 document.getElementById('btnCSVProy').addEventListener('click', () => descargar('proyeccion_' + state.reporte.periodo + '.csv', proyeccionCSV(), 'text/csv;charset=utf-8;'));
+document.getElementById('btnEstadisticasCSV').addEventListener('click', function () {
+  if (!state.reporte) return;
+  descargar('estadisticas_' + state.reporte.periodo + '.csv', estadisticasCSV(), 'text/csv;charset=utf-8;');
+});
 document.getElementById('btnExportar').addEventListener('click', exportarRespaldo);
 document.getElementById('btnImportar').addEventListener('click', () => document.getElementById('importInput').click());
 document.getElementById('importInput').addEventListener('change', importarRespaldo);
