@@ -6,6 +6,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>💰 Comisiones por Vendedor (compartida)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
     --azul: #37474f;
@@ -238,27 +242,32 @@
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
-  /* ---- Comparador de ventas (integrado en la pestaña) ---- */
-  #cmp{--bg:#f7f9fc;--fg:#212529;--mu:#66707a;--cd:#ffffff;--bd:#e2e8f0;--a:#ff5a00;--c:#37474f;--ok:#1e7e34;--no:#c0392b;color:var(--fg);font:15px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
-  #cmp header{background:linear-gradient(135deg,#ff5a00,#e04e00);color:#fff;padding:20px 24px;text-align:center;margin:0 0 16px;border-radius:12px}
-  #cmp header h1{margin:0 0 6px;font-size:1.5rem;font-weight:600;color:#fff}
-  #cmp header p{margin:0;font-size:.85rem;opacity:.92;line-height:1.5;color:#fff}
+  /* ---- Estadísticas (tablero moderno) ---- */
+  #cmp{--bg:#f5f7fa;--fg:#212529;--mu:#66707a;--cd:#ffffff;--bd:#e2e8f0;--a:#ff5a00;--a2:#e04e00;--c:#37474f;--c2:#1f4e79;--ok:#1e7e34;--ok-bg:#e7f6ec;--no:#c0392b;--no-bg:#fdecec;--warn:#b7791f;--warn-bg:#fef6e7;color:var(--fg);font-family:"Plus Jakarta Sans","Segoe UI",system-ui,Arial,sans-serif;font-size:15px;line-height:1.45}
+  #cmp *{box-sizing:border-box}
+  #cmp .num,#cmp .kpi-val,#cmp .kpi-sub,#cmp .bar .bv,#cmp .mini-prog{font-variant-numeric:tabular-nums}
+  #cmp header{background:linear-gradient(135deg,#ff5a00,#e04e00);color:#fff;padding:24px 28px;border-radius:18px;margin:0 0 18px;box-shadow:0 10px 28px rgba(255,90,0,.16)}
+  #cmp header h1{margin:0 0 6px;font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:#fff}
+  #cmp header p{margin:0;font-size:.88rem;opacity:.92;line-height:1.5;color:#fff}
   #cmp .mu{color:var(--mu);font-size:.82rem}
-  #cmp .cd{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:18px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  #cmp .cd{background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:20px;margin:12px 0;box-shadow:0 1px 3px rgba(20,32,60,.05)}
   #cmp .ct{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
   #cmp .ct label{font-size:.82rem;color:var(--mu);display:flex;gap:6px;align-items:center}
-  #cmp select,#cmp input,#cmp button{background:#fff;color:var(--fg);border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;font:inherit}
+  #cmp select,#cmp input,#cmp button{background:#fff;color:var(--fg);border:1px solid #cbd5e1;border-radius:10px;padding:7px 10px;font:inherit}
   #cmp input[type=range]{padding:0;width:140px}
   #cmp input[type=number]{width:76px}
   #cmp select:focus,#cmp input:focus{outline:2px solid #ffd6c2;border-color:#ff5a00}
-  #cmp button{background:#ff5a00;color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500}
+  #cmp button{background:#ff5a00;color:#fff;border:none;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600}
   #cmp button:hover{background:#e04e00}
-  #cmp summary{cursor:pointer;font-weight:600;font-size:1rem;color:#37474f;padding:2px 0}
-  #cmp details[open]>summary{margin-bottom:8px}
+  #cmp summary{cursor:pointer;font-weight:700;font-size:1rem;color:var(--c);padding:6px 0;list-style:none;display:flex;align-items:center;gap:10px}
+  #cmp summary::-webkit-details-marker{display:none}
+  #cmp summary::before{content:"▸";transition:transform .16s ease;color:var(--a);font-size:.9rem;flex:none}
+  #cmp details[open]>summary::before{transform:rotate(90deg)}
+  #cmp details[open]>summary{margin-bottom:12px}
   #cmp .o{color:var(--a)}#cmp .b{color:var(--c)}#cmp .up{color:var(--ok)}#cmp .dn{color:var(--no)}
   #cmp .sc{overflow-x:auto}
-  #cmp table{border-collapse:collapse;width:100%;font-size:.86rem}
-  #cmp th,#cmp td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+  #cmp table{border-collapse:collapse;width:100%;font-size:.87rem}
+  #cmp th,#cmp td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}
   #cmp th:first-child,#cmp td:first-child{text-align:left}
   #cmp th{background:var(--c);color:#fff;font-weight:600}
   #cmp th.o{background:var(--a);color:#fff}
@@ -268,19 +277,56 @@
   #cmp .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
   #cmp th.sortable{cursor:pointer;user-select:none}
   #cmp th.sortable:hover{background:var(--a)}
-  #cmp th .arrow{opacity:.6;font-size:.72rem;font-weight:400}
-  #cmp tr.row-ok td{background:#e6f4ea}
-  #cmp tr.row-warn td{background:#fff4d6}
-  #cmp tr.row-no td{background:#fdecea}
+  #cmp th .arrow{opacity:.7;font-size:.72rem;font-weight:400}
+  #cmp tr.row-ok td{background:#e7f6ec}
+  #cmp tr.row-warn td{background:#fef6e7}
+  #cmp tr.row-no td{background:#fdecec}
   #cmp tr.row-gris td{background:#f1f3f5;color:#777}
-  #cmp tr.row-total td{font-weight:600;background:#eef1f4;border-top:2px solid #1f4e79}
-  #cmp .bar{display:flex;align-items:center;gap:8px;margin:6px 0}
-  #cmp .bar .bn{width:150px;text-align:right;font-size:.82rem;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cmp tr.row-total td{font-weight:700;background:#eef1f4;border-top:2px solid var(--c2)}
+  #cmp .bar{display:flex;align-items:center;gap:10px;margin:7px 0}
+  #cmp .bar .bn{width:150px;text-align:right;font-size:.82rem;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--c)}
   #cmp .bar .bt{flex:1;background:#eef2f6;border-radius:6px;height:16px;overflow:hidden}
   #cmp .bar .bf{height:100%;border-radius:6px;background:linear-gradient(90deg,#ff5a00,#ff8c4a)}
   #cmp .bar .bf.obj{background:linear-gradient(90deg,#1f4e79,#3a6ea5)}
   #cmp .bar .bv{width:150px;text-align:right;font-size:.82rem;white-space:nowrap;flex:none}
-  #cmp .bars-title{font-size:.82rem;color:var(--mu);margin:10px 0 4px}
+  #cmp .bars-title{font-size:.82rem;color:var(--mu);margin:0 0 12px}
+  /* KPIs (cuadrícula bento) */
+  #cmp .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:4px}
+  #cmp .kpi{background:linear-gradient(180deg,#fff,#fbfcfe);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  #cmp .kpi .kpi-ico{font-size:1.3rem;line-height:1}
+  #cmp .kpi .kpi-lab{font-size:.76rem;color:var(--mu);font-weight:700;letter-spacing:.02em;margin-top:8px}
+  #cmp .kpi .kpi-val{font-size:1.4rem;font-weight:800;color:var(--c);letter-spacing:-.02em;line-height:1.1}
+  #cmp .kpi .kpi-sub{font-size:.76rem;color:var(--mu);margin-top:3px}
+  #cmp .kpi.sm .kpi-val{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #cmp .kpi-big{grid-column:span 2;border-color:#ffd6c2;background:linear-gradient(135deg,#fff,#fff7f2)}
+  #cmp .kpi-big.accent{background:linear-gradient(135deg,#ff5a00,#e04e00);border-color:transparent}
+  #cmp .kpi-big.accent .kpi-lab,#cmp .kpi-big.accent .kpi-sub{color:#ffe4d6}
+  #cmp .kpi-big.accent .kpi-val{color:#fff}
+  #cmp .kpi.ok .kpi-val{color:var(--ok)}
+  #cmp .kpi.no .kpi-val{color:var(--no)}
+  @media (max-width:760px){#cmp .kpis{grid-template-columns:repeat(2,1fr)}#cmp .kpi-big{grid-column:span 2}}
+  @media (max-width:420px){#cmp .kpis{grid-template-columns:1fr}#cmp .kpi-big{grid-column:span 1}}
+  /* Gráfico */
+  #cmp .chart-card h3{margin:0 0 4px;font-size:1.05rem;font-weight:700;color:var(--c)}
+  #cmp .chart-box{position:relative;height:320px;margin-top:8px}
+  @media (max-width:560px){#cmp .chart-box{height:260px}}
+  /* Badges y barras de progreso en tablas */
+  #cmp .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.74rem;font-weight:700;line-height:1.6;white-space:nowrap}
+  #cmp .badge.ok{background:var(--ok-bg);color:#155724}
+  #cmp .badge.warn{background:var(--warn-bg);color:#856404}
+  #cmp .badge.no{background:var(--no-bg);color:#991b1b}
+  #cmp .badge.gris{background:#e9ecef;color:#6c757d}
+  #cmp .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  #cmp .dot.ok{background:#1e7e34}
+  #cmp .dot.warn{background:#b7791f}
+  #cmp .dot.no{background:#c0392b}
+  #cmp .dot.gris{background:#adb5bd}
+  #cmp .mini-prog{display:inline-flex;align-items:center;gap:8px}
+  #cmp .mini-prog .track{width:64px;height:6px;background:#eef2f6;border-radius:99px;overflow:hidden;display:inline-block;flex:none}
+  #cmp .mini-prog .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ff5a00,#ff8c4a)}
+  #cmp .mini-prog .fill.ok{background:#1e7e34}
+  #cmp .mini-prog .fill.warn{background:#b7791f}
+  #cmp .mini-prog .fill.no{background:#c0392b}
 </style>
 <style>
 /* Formato responsive (PC y celular) */
@@ -290,6 +336,13 @@ img,svg,video,canvas{max-width:100%;height:auto}
   table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   input,select,textarea{font-size:16px!important}
   button{min-height:40px}
+}
+@media print{
+  header nav, .tabs, footer, #statsDescarga, #comparadorLock, .ct, button, input { display:none !important; }
+  body { background:#fff; padding:0; }
+  .wrap { max-width:none; padding:0; }
+  #cmp .cd { box-shadow:none; break-inside:avoid; }
+  #cmp .chart-box { height:auto; }
 }
 </style>
 </head>
@@ -441,12 +494,12 @@ img,svg,video,canvas{max-width:100%;height:auto}
         <div id="cmp">
 <header><h1>Estadísticas</h1><p id="statsFuente">Cargá un informe para ver las estadísticas.</p></header>
 <div class="cd" id="statsResumen"></div>
-<details class="cd" open><summary>Ranking por vendedor</summary><div class="sc"><div id="statsRanking"></div></div></details>
-<details class="cd"><summary>Mes a mes por vendedor</summary><div class="sc"><div id="statsMeses"></div></div></details>
-<details class="cd"><summary>Ventas por día de la semana</summary><div id="statsSemana"></div></details>
-<details class="cd"><summary>Por grupo de artículo</summary><div class="sc"><div id="statsGrupo"></div></div></details>
-<details class="cd"><summary>Artículos más vendidos</summary><div class="sc"><div id="statsArticulos"></div></div></details>
-<details class="cd"><summary>Ventas por horario</summary><div id="statsHora"></div></details>
+<details class="cd" open><summary>🏆 Ranking por vendedor</summary><div class="sc"><div id="statsRanking"></div></div></details>
+<details class="cd"><summary>📅 Mes a mes por vendedor</summary><div class="sc"><div id="statsMeses"></div></div></details>
+<details class="cd"><summary>📆 Ventas por día de la semana</summary><div id="statsSemana"></div></details>
+<details class="cd"><summary>🗂️ Por grupo de artículo</summary><div class="sc"><div id="statsGrupo"></div></div></details>
+<details class="cd"><summary>🔥 Artículos más vendidos</summary><div class="sc"><div id="statsArticulos"></div></div></details>
+<details class="cd"><summary>🕐 Ventas por horario</summary><div id="statsHora"></div></details>
 <div class="cd hidden" id="statsDescarga"><button id="btnEstadisticasCSV">⬇️ Descargar estadísticas (CSV)</button></div>
 </div>
       </div>
@@ -1767,6 +1820,7 @@ function procesarArchivo(file) {
 
 // ---- Estadísticas (datos reales del informe) ----
 let estadisticasSort = { col: 'comision', dir: -1 };
+let graficoVentas = null; // gráfico de Chart.js (se re-dibuja al entrar a la pestaña)
 
 function renderEstadisticas() {
   const fuente = document.getElementById('statsFuente');
@@ -1795,7 +1849,10 @@ function renderEstadisticas() {
   const agg = rep.agg || {};
   const eff = objetivosEfectivos();
   const resumenRows = calcularResumen(agg, eff);
-  if (resumen) resumen.innerHTML = htmlResumenEstadisticas(agg, resumenRows);
+  if (resumen) {
+    resumen.innerHTML = htmlResumenEstadisticas(agg, resumenRows);
+    dibujarGraficoVentas(agg, resumenRows);
+  }
   if (ranking) renderRankingEstadisticas(agg, eff);
   if (meses) meses.innerHTML = htmlMesesPorVendedor();
   if (semana) semana.innerHTML = htmlVentasPorSemana(rep);
@@ -1805,8 +1862,12 @@ function renderEstadisticas() {
   if (descarga) descarga.classList.remove('hidden');
 }
 
-function metrica(lab, val) {
-  return '<div class="metrica"><div class="lab">' + lab + '</div><div class="val">' + val + '</div></div>';
+function kpi(lab, val, icono, sub, extraClase) {
+  return '<div class="kpi' + (extraClase ? ' ' + extraClase : '') + '">' +
+    '<div class="kpi-ico">' + icono + '</div>' +
+    '<div><div class="kpi-lab">' + lab + '</div>' +
+    '<div class="kpi-val">' + val + '</div>' +
+    (sub ? '<div class="kpi-sub">' + sub + '</div>' : '') + '</div></div>';
 }
 function htmlResumenEstadisticas(agg, rows) {
   const keys = Object.keys(agg);
@@ -1823,20 +1884,20 @@ function htmlResumenEstadisticas(agg, rows) {
   const promedioLocal = keys.length ? totalVentas / keys.length : 0;
   const objGrupal = conObj.reduce((s, r) => s + r.objetivo, 0);
   const pctGrupal = objGrupal > 0 ? (totalVentas / objGrupal) * 100 : null;
-  let h = '<div class="metricas">';
-  h += metrica('Ventas totales', fmtMoney(totalVentas));
-  h += metrica('Operaciones', totalOps);
-  h += metrica('Ticket promedio', totalOps > 0 ? fmtMoney(totalVentas / totalOps) : '—');
-  h += metrica('Comisiones a pagar', fmtMoney(totalComision));
-  h += metrica('Reparaciones', totalRep);
-  h += metrica('Garantías', totalGar);
-  h += metrica('Antivirus', totalAv);
-  h += metrica('Mejor vendedor', mejor ? esc(mejor.vendedor) + '<div class="mu">' + fmtMoney(mejor.ventas) + '</div>' : '—');
-  h += metrica('Promedio por vendedor', fmtMoney(promedioLocal));
-  h += metrica('Cumplen objetivo', cumplen100 + ' al 100% · ' + cumplen80 + ' al 80%');
-  h += metrica('% del objetivo del local', pctGrupal === null ? '—' : fmtPct(pctGrupal));
+  const pctOk = pctGrupal === null ? '' : (pctGrupal >= 100 ? ' ok' : ' no');
+  let h = '<div class="kpis">';
+  h += kpi('Ventas totales', fmtMoney(totalVentas), '💰', totalOps + ' operaciones');
+  h += kpi('Comisiones a pagar', fmtMoney(totalComision), '🧾', null, 'accent');
+  h += kpi('Objetivo del local', pctGrupal === null ? '—' : fmtPct(pctGrupal), '🎯', objGrupal > 0 ? 'meta ' + fmtMoney(objGrupal) : 'sin meta', pctOk);
+  h += kpi('Cumplen objetivo', cumplen100 + ' al 100%', '🏆', cumplen80 + ' al 80%');
+  h += kpi('Ticket promedio', totalOps > 0 ? fmtMoney(totalVentas / totalOps) : '—', '🧮');
+  h += kpi('Mejor vendedor', mejor ? esc(mejor.vendedor) : '—', '⭐', mejor ? fmtMoney(mejor.ventas) : null, 'sm');
+  h += kpi('Promedio por vendedor', fmtMoney(promedioLocal), '📊');
+  h += kpi('Reparaciones', totalRep, '🔧');
+  h += kpi('Garantías', totalGar, '🛡️');
+  h += kpi('Antivirus', totalAv, '🦠');
   h += '</div>';
-  h += htmlBarrasPorVendedor(agg, rows);
+  h += '<div class="cd chart-card"><h3>Ventas por vendedor vs objetivo</h3><p class="bars-title">La barra naranja es lo vendido y la azul el objetivo de cada vendedor.</p><div class="chart-box"><canvas id="statsChart" role="img" aria-label="Ventas por vendedor vs objetivo"></canvas><div id="statsBarras" style="display:none"></div></div></div>';
   return h;
 }
 
@@ -1856,6 +1917,52 @@ function htmlBarrasPorVendedor(agg, rows) {
       '<div class="bv">' + fmtMoney(x.total) + ' · obj ' + fmtMoney(x.obj) + '</div></div>';
   }
   return h;
+}
+function estadoClase(e) {
+  return e === 'verde' ? 'ok' : e === 'amarillo' ? 'warn' : e === 'gris' ? 'gris' : 'no';
+}
+function dibujarGraficoVentas(agg, rows) {
+  const canvas = document.getElementById('statsChart');
+  const fallback = document.getElementById('statsBarras');
+  if (!canvas || !fallback) return;
+  const objMap = {};
+  rows.forEach(r => { objMap[r.vendedor] = r.objetivo; });
+  const vendors = Object.keys(agg).map(v => ({ v: v, total: agg[v].total, obj: objMap[v] || 0 }))
+    .sort((a, b) => b.total - a.total);
+  if (!window.Chart) {
+    fallback.innerHTML = htmlBarrasPorVendedor(agg, rows);
+    fallback.style.display = 'block';
+    canvas.style.display = 'none';
+    return;
+  }
+  canvas.style.display = 'block';
+  fallback.style.display = 'none';
+  const etiquetas = vendors.map(x => x.v);
+  const ventas = vendors.map(x => Math.round(x.total));
+  const objetivos = vendors.map(x => Math.round(x.obj));
+  if (graficoVentas) { try { graficoVentas.destroy(); } catch (e) {} graficoVentas = null; }
+  graficoVentas = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: etiquetas,
+      datasets: [
+        { label: 'Ventas', data: ventas, backgroundColor: '#ff5a00', borderRadius: 6, maxBarThickness: 30 },
+        { label: 'Objetivo', data: objetivos, backgroundColor: '#1f4e79', borderRadius: 6, maxBarThickness: 30 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, font: { family: '"Plus Jakarta Sans", "Segoe UI", sans-serif', size: 12 } } },
+        tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': $' + c.parsed.y.toLocaleString('es-AR'); } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { callback: function (v) { return '$' + v.toLocaleString('es-AR'); } } }
+      }
+    }
+  });
 }
 function renderRankingEstadisticas(agg, eff) {
   const el = document.getElementById('statsRanking');
@@ -1894,13 +2001,15 @@ function renderRankingEstadisticas(agg, eff) {
   let h = '<table><thead><tr>' + th + '</tr></thead><tbody>';
   for (const r of filas) {
     const cls = r.estado === 'verde' ? 'row-ok' : r.estado === 'amarillo' ? 'row-warn' : r.estado === 'gris' ? 'row-gris' : 'row-no';
-    h += '<tr class="' + cls + '"><td>' + esc(r.v) + '</td>' +
+    const ec = estadoClase(r.estado);
+    const anchoCumpl = r.cumpl === null ? 0 : Math.min(100, Math.max(0, r.cumpl));
+    h += '<tr class="' + cls + '"><td><span class="dot ' + ec + '"></span>' + esc(r.v) + '</td>' +
       '<td class="num">' + fmtMoney(r.ventas) + '</td>' +
       '<td class="num">' + r.pct.toFixed(1).replace('.', ',') + '%</td>' +
       '<td class="num">' + r.ops + '</td>' +
       '<td class="num">' + (r.ticket === null ? '—' : fmtMoney(r.ticket)) + '</td>' +
       '<td class="num">' + (r.obj > 0 ? fmtMoney(r.obj) : '—') + '</td>' +
-      '<td class="num">' + (r.cumpl === null ? '—' : r.cumpl.toFixed(1).replace('.', ',') + '%') + '</td>' +
+      '<td class="num"><span class="mini-prog"><span class="track"><span class="fill ' + ec + '" style="width:' + anchoCumpl + '%"></span></span>' + (r.cumpl === null ? '—' : r.cumpl.toFixed(1).replace('.', ',') + '%') + '</span></td>' +
       '<td class="num">' + fmtRate(r.tasa) + '</td>' +
       '<td class="num">' + fmtMoney(r.comision) + '</td></tr>';
   }
@@ -2148,6 +2257,7 @@ function bindComparador() {
       document.getElementById('comparadorLock').classList.add('hidden');
       document.getElementById('comparadorVista').classList.remove('hidden');
       document.getElementById('comparadorError').classList.add('hidden');
+      renderEstadisticas();
     } else {
       document.getElementById('comparadorError').classList.remove('hidden');
     }
@@ -2155,6 +2265,19 @@ function bindComparador() {
   entrar.addEventListener('click', intentar);
   clave.addEventListener('keydown', function (e) { if (e.key === 'Enter') intentar(); });
 }
+
+// ---- Impresión: abrir todas las secciones plegables al imprimir ----
+window.addEventListener('beforeprint', function () {
+  document.querySelectorAll('#cmp details').forEach(function (d) {
+    d.setAttribute('data-was-open', d.open ? '1' : '0');
+    d.open = true;
+  });
+});
+window.addEventListener('afterprint', function () {
+  document.querySelectorAll('#cmp details').forEach(function (d) {
+    d.open = d.getAttribute('data-was-open') === '1';
+  });
+});
 
 // ---- Inicio ----
 (async function iniciar() {
